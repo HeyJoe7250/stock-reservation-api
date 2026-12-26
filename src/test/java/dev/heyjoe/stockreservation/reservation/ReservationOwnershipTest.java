@@ -28,6 +28,27 @@ class ReservationOwnershipTest extends IntegrationTest {
 	}
 
 	@Test
+	void listShowsOnlyMyActiveReservationsNewestFirst() {
+		UUID first = reserved("SKU-001", 1);
+		release(reserved("SKU-001", 1)).expectStatus().isNoContent();
+		UUID last = reserved("SKU-001", 2);
+		reserve(clientFor("bob"), "LAST-ONE", 1).expectStatus().isCreated();
+
+		this.client.get()
+			.uri("/reservations")
+			.exchange()
+			.expectStatus()
+			.isOk()
+			.expectBody()
+			.jsonPath("$.length()")
+			.isEqualTo(2)
+			.jsonPath("$[0].id")
+			.isEqualTo(last.toString())
+			.jsonPath("$[1].id")
+			.isEqualTo(first.toString());
+	}
+
+	@Test
 	void ownerCanStillReleaseAfterAnotherUserTried() {
 		UUID id = reserved("SKU-001", 2);
 		clientFor("bob").delete().uri("/reservations/{id}", id).exchange().expectStatus().isNotFound();

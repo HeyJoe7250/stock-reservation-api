@@ -2,7 +2,7 @@
 
 A small inventory service that reserves and releases stock without overselling, even when two customers want the last unit at the same moment. Users log in and can only see and release their own reservations.
 
-Built with Java 25, Spring Boot 4.2, PostgreSQL 18 and Keycloak 26.
+Built with Java 25, Spring Boot 4.2, PostgreSQL 18 and Keycloak 26. The user interface uses React 19 and TypeScript.
 
 ## Run it
 
@@ -17,7 +17,23 @@ In Windows PowerShell, the second command is `.\mvnw.cmd spring-boot:run "-Dspri
 
 The API runs at http://localhost:8080 with three sample products: `SKU-001`, `SKU-002` and `SKU-003`. To start over with fresh data, run `docker compose down -v`.
 
-## Try it
+## Use it in the browser
+
+You need Node.js 22.12 or newer. With the API running:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5180 and log in with the account that is already filled in.
+
+If the page says that the login server is not answering while Keycloak is running, your Keycloak was created before the user interface existed. Start over with fresh data as described above.
+
+The design it is based on is in [`design/index.html`](design/index.html).
+
+## Try the API
 
 Ready-made requests cover logging in, reserving, releasing and the error cases:
 
@@ -30,9 +46,11 @@ The sample users are `alice` / `alice` and `bob` / `bob`. You can manage users a
 
 | Request | Result |
 |---|---|
-| `GET /inventory/{sku}` | Name and available stock |
+| `GET /inventory` | All products with their total and available stock |
+| `GET /inventory/{sku}` | One product |
 | `POST /reservations` with `{"sku":"SKU-001","quantity":2}` | 201, or 409 if there is not enough stock |
-| `GET /reservations/{id}` | Your reservation |
+| `GET /reservations` | Your active reservations, newest first |
+| `GET /reservations/{id}` | One of your reservations |
 | `DELETE /reservations/{id}` | 204; releasing twice is safe |
 | `GET /actuator/health` | Health check, no login needed |
 
@@ -59,6 +77,13 @@ The reservation is saved in the same transaction, so a failure undoes both steps
 ```
 
 The tests only need Docker and use their own temporary database. [`ReservationConcurrencyTest`](src/test/java/dev/heyjoe/stockreservation/reservation/ReservationConcurrencyTest.java) runs the last-unit race against this service, and against a naive version that sells the unit twice.
+
+```bash
+cd frontend
+npm test
+```
+
+These tests use the whole user interface like a person does. Mock Service Worker answers its requests, so they need neither Docker nor the API.
 
 ## Limitations
 

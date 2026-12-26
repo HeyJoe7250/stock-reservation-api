@@ -1,5 +1,7 @@
 package dev.heyjoe.stockreservation.inventory;
 
+import java.util.List;
+
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -13,6 +15,11 @@ class InventoryController {
 
 	InventoryController(InventoryService inventory) {
 		this.inventory = inventory;
+	}
+
+	@GetMapping
+	List<InventoryResponse> list() {
+		return this.inventory.list().stream().map(InventoryResponse::from).toList();
 	}
 
 	@GetMapping("/{sku}")

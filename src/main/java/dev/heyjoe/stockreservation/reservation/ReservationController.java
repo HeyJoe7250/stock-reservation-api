@@ -1,6 +1,7 @@
 package dev.heyjoe.stockreservation.reservation;
 
 import java.net.URI;
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
@@ -35,6 +36,11 @@ class ReservationController {
 				request.quantity());
 		return ResponseEntity.created(URI.create("/reservations/" + reservation.getId()))
 			.body(ReservationResponse.from(reservation));
+	}
+
+	@GetMapping
+	List<ReservationResponse> listActive(@AuthenticationPrincipal Jwt user) {
+		return this.reservations.listActive(user.getSubject()).stream().map(ReservationResponse::from).toList();
 	}
 
 	@GetMapping("/{id}")

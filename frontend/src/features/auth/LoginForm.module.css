@@ -1,0 +1,5 @@
+.form { display: grid; gap: 20px; }
+.form h2 { font-size: 20px; line-height: 1.2; }
+.error { color: var(--error); }
+/* Always on the page, so screen readers notice a new message. It takes no room while it is empty. */
+.error:empty { position: absolute; }

@@ -23,7 +23,9 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 class AuthenticationTest extends IntegrationTest {
 
 	static Stream<Arguments> endpoints() {
-		return Stream.of(Arguments.of(HttpMethod.GET, "/inventory/SKU-001"),
+		return Stream.of(Arguments.of(HttpMethod.GET, "/inventory"),
+				Arguments.of(HttpMethod.GET, "/inventory/SKU-001"),
+				Arguments.of(HttpMethod.GET, "/reservations"),
 				Arguments.of(HttpMethod.POST, "/reservations"),
 				Arguments.of(HttpMethod.GET, "/reservations/00000000-0000-0000-0000-000000000000"),
 				Arguments.of(HttpMethod.DELETE, "/reservations/00000000-0000-0000-0000-000000000000"),

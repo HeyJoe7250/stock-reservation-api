@@ -1,6 +1,7 @@
 package dev.heyjoe.stockreservation.reservation;
 
 import java.time.Clock;
+import java.util.List;
 import java.util.UUID;
 
 import dev.heyjoe.stockreservation.common.NotFoundException;
@@ -58,6 +59,13 @@ public class ReservationService {
 		if (this.inventory.restore(reservation.getSku(), reservation.getQuantity()) != 1) {
 			throw new IllegalStateException("No inventory row for reservation " + id);
 		}
+	}
+
+	/** Active reservations only, newest first. */
+	@Transactional(readOnly = true)
+	public List<Reservation> listActive(String ownerSubject) {
+		return this.reservations.findByOwnerSubjectAndStatusOrderByCreatedAtDesc(ownerSubject,
+				ReservationStatus.ACTIVE);
 	}
 
 	@Transactional(readOnly = true)

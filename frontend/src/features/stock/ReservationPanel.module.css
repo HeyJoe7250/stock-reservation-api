@@ -1,0 +1,4 @@
+.columns { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 16px; }
+.columns > :first-child { text-align: right; }
+.units { color: var(--accent); font-size: 18px; }
+.empty { padding: 24px var(--edge); border-top: 1px solid var(--line); color: var(--muted); }

@@ -1,0 +1,2 @@
+.form { display: flex; gap: 8px; }
+.form > button { flex: 1; padding: 0; }

@@ -1,0 +1,36 @@
+/* The first line keeps its height, so nothing moves when a message appears below it. */
+.row { min-height: var(--row); padding: 9px var(--edge) 10px; display: grid; grid-template-columns: var(--columns); grid-template-rows: minmax(calc(var(--row) - 20px), auto) auto; align-items: center; column-gap: var(--column-gap); border-bottom: 1px solid var(--line); }
+.row:hover, .row:focus-within { background: var(--hover); }
+
+.about h3 { overflow-wrap: anywhere; line-height: 1.3; }
+.about p { margin-top: 2px; display: flex; gap: 12px; white-space: nowrap; }
+.lowLabel { color: var(--low); font-weight: 600; }
+
+.count { display: contents; }
+.count strong { text-align: right; font-size: 18px; font-weight: 600; }
+.count span { text-align: right; color: var(--muted); }
+.count b { display: none; }
+.low .count strong { color: var(--low); }
+.none .count strong { color: var(--muted); font-weight: 400; }
+
+.got { color: var(--accent); font-weight: 600; }
+.problem { grid-column: 1 / -1; margin-bottom: 4px; padding: 8px 12px; border-radius: 6px; background: var(--error-tint); color: var(--error); }
+/* Always on the page, so screen readers notice a new message. It takes no room while it is empty. */
+.problem:empty { position: absolute; margin: 0; padding: 0; }
+
+/* Shows in the bar which units you are about to take. Without a mouse, only after changing the amount. */
+.chosen { --picked-fill: var(--accent-light); --picked-line: var(--accent); }
+@media (hover: hover) {
+  .row:is(:hover, :focus-within) { --picked-fill: var(--accent-light); --picked-line: var(--accent); }
+}
+
+@media (max-width: 919px) {
+  .row { grid-template: 'about count' 'bar bar' 'order order' / minmax(0, 1fr) auto; gap: 12px 16px; padding-block: 16px; }
+  .row:hover { background: none; }
+  .count { grid-area: count; display: block; align-self: start; }
+  .count strong { font-size: 20px; }
+  .count b { display: inline; font-weight: 400; }
+  .bar { grid-area: bar; }
+  .order { grid-area: order; max-width: 480px; }
+  .problem { margin: 0; }
+}

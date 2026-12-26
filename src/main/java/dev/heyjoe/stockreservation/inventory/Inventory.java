@@ -30,6 +30,10 @@ public class Inventory {
 		return this.name;
 	}
 
+	public int getTotalQuantity() {
+		return this.totalQuantity;
+	}
+
 	public int getAvailableQuantity() {
 		return this.availableQuantity;
 	}

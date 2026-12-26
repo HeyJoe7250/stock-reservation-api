@@ -1,0 +1,7 @@
+.field label { display: block; margin-bottom: 6px; font-weight: 600; }
+.control { position: relative; }
+.control input { width: 100%; height: var(--control-height); padding: 0 12px; border: 1px solid var(--control); border-radius: 6px; background: var(--surface); }
+.control input:focus-visible { outline-offset: -1px; border-color: var(--ink); }
+.control input[aria-invalid='true'] { border-color: var(--error); outline-color: var(--error); }
+.control input:not(:last-child) { padding-right: 72px; }
+.control button { position: absolute; top: 4px; right: 4px; height: calc(100% - 8px); }

@@ -1,0 +1,66 @@
+/*
+ * The colours, sizes and basic text styles that everything uses.
+ * One accent: it only means "the main action" or "this is yours". Everything else is neutral.
+ *
+ * Screen widths used in all CSS files:
+ *   1600 and up     more room
+ *   1239 and below  your reservations open from the bottom
+ *   919 and below   phone and small tablet, each product becomes a block
+ */
+:root {
+  --page: #f3f4f6;
+  --surface: #fff;
+  --hover: #f8f9fa;
+  --line: #e4e7eb;
+  --control: #858e9b;
+  --control-soft: #c5cbd4;
+  --ink: #141a24;
+  --muted: #586170;
+  --accent: #1f3fc4;
+  --accent-dark: #17309a;
+  --accent-light: #b9c5f3;
+  --accent-tint: #e9edfc;
+  --available: #8691a2;
+  --taken: #e6e9ed;
+  --low: #8a5300;
+  --error: #b3261e;
+  --error-tint: #fdf2f1;
+
+  --edge: 24px;
+  --side: 372px;
+  --control-height: 36px;
+  --small: 13px;
+  color: var(--ink);
+  background: var(--page);
+  font: 15px/1.4 'Archivo Variable', 'Segoe UI', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 1600px) {
+  :root { --edge: 28px; --side: 400px; --control-height: 40px; --small: 14px; font-size: 16px; }
+}
+
+@media (max-width: 1359px) {
+  :root { --side: 328px; }
+}
+
+@media (max-width: 919px) {
+  :root { --edge: 16px; --control-height: 44px; --small: 14px; font-size: 16px; }
+}
+
+* { box-sizing: border-box; }
+body, h1, h2, h3, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+h1, h2, h3 { font-size: inherit; font-weight: 600; }
+button, input { font: inherit; color: inherit; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+[tabindex='-1']:focus-visible { outline: none; }
+
+.muted { color: var(--muted); }
+.small { font-size: var(--small); }
+.sr-only { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0s !important; transition: none !important; }
+}

@@ -1,0 +1,20 @@
+.amount { --button: 34px; position: relative; flex: none; width: 108px; }
+.amount input { width: 100%; height: var(--control-height); padding: 0 var(--button); border: 1px solid var(--control); border-radius: 6px; background: var(--surface); text-align: center; font-weight: 600; }
+.amount input:focus-visible { outline-offset: -1px; border-color: var(--ink); }
+.amount input:disabled { border-color: var(--line); color: var(--muted); }
+.amount input[aria-invalid='true'] { border-color: var(--error); outline-color: var(--error); }
+
+.amount button { position: absolute; top: 0; width: var(--button); height: var(--control-height); padding: 0; display: grid; place-items: center; border: 0; background: none; cursor: pointer; }
+.amount button:first-child { left: 0; }
+.amount button:last-child { right: 0; }
+.amount button:not(:disabled):hover { color: var(--accent); }
+.amount button:disabled { color: #b4bbc6; cursor: default; }
+.amount button:focus-visible { outline-offset: -3px; }
+
+@media (min-width: 1600px) {
+  .amount { --button: 38px; width: 120px; }
+}
+
+@media (max-width: 919px) {
+  .amount { --button: 44px; width: 144px; }
+}
