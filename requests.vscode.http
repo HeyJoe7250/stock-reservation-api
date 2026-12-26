@@ -1,0 +1,50 @@
+# For VS Code with the REST Client extension. In IntelliJ, use requests.http instead.
+# Start the app first, then send the two logins. Logins last 15 minutes.
+
+### 1. Log in as Alice
+# @name alice
+POST http://localhost:8081/realms/stock/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=stock-cli&username=alice&password=alice
+
+### 2. Log in as Bob
+# @name bob
+POST http://localhost:8081/realms/stock/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=stock-cli&username=bob&password=bob
+
+### 3. Look up stock
+GET http://localhost:8080/inventory/SKU-001
+Authorization: Bearer {{alice.response.body.$.access_token}}
+
+### 4. Alice reserves two units (201)
+# @name reservation
+POST http://localhost:8080/reservations
+Authorization: Bearer {{alice.response.body.$.access_token}}
+Content-Type: application/json
+
+{"sku": "SKU-001", "quantity": 2}
+
+### 5. View Alice's reservation
+GET http://localhost:8080/reservations/{{reservation.response.body.$.id}}
+Authorization: Bearer {{alice.response.body.$.access_token}}
+
+### 6. Bob cannot release Alice's reservation (404)
+DELETE http://localhost:8080/reservations/{{reservation.response.body.$.id}}
+Authorization: Bearer {{bob.response.body.$.access_token}}
+
+### 7. Alice can release it, more than once (204)
+DELETE http://localhost:8080/reservations/{{reservation.response.body.$.id}}
+Authorization: Bearer {{alice.response.body.$.access_token}}
+
+### Reserving more than is available (409)
+POST http://localhost:8080/reservations
+Authorization: Bearer {{alice.response.body.$.access_token}}
+Content-Type: application/json
+
+{"sku": "SKU-001", "quantity": 100}
+
+### No login (401)
+GET http://localhost:8080/inventory/SKU-001

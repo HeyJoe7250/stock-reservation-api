@@ -1,0 +1,14 @@
+# Local demo: matches compose.yaml and listens on this machine only.
+server:
+  address: 127.0.0.1
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/stock
+    username: stock
+    password: stock
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8081/realms/stock

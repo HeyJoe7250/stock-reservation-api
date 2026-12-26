@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: stock-reservation-api
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER_URI}
+          audiences: stock-reservation-api
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate # Flyway owns the schema
+  jackson:
+    # Reject 2.5 and "2" as a quantity instead of silently converting them.
+    deserialization:
+      accept-float-as-int: false
+    mapper:
+      allow-coercion-of-scalars: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

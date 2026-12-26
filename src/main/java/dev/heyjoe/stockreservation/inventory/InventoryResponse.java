@@ -1,0 +1,9 @@
+package dev.heyjoe.stockreservation.inventory;
+
+public record InventoryResponse(String sku, String name, int availableQuantity) {
+
+	static InventoryResponse from(Inventory inventory) {
+		return new InventoryResponse(inventory.getSku(), inventory.getName(), inventory.getAvailableQuantity());
+	}
+
+}
