@@ -1,5 +1,7 @@
 package dev.heyjoe.stockreservation.demo;
 
+import dev.heyjoe.stockreservation.demo.SampleProducts.SampleProduct;
+
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
@@ -17,15 +19,25 @@ class LocalDataSeeder implements ApplicationRunner {
 		this.jdbc = jdbc;
 	}
 
+	/** Units that are taken get a reservation too, so the stock always adds up. */
 	@Override
 	public void run(ApplicationArguments args) {
-		this.jdbc.update("""
-				INSERT INTO inventory (sku, name, total_quantity, available_quantity)
-				VALUES ('SKU-001', 'Mechanical keyboard', 5, 5),
-				       ('SKU-002', 'Wireless mouse', 25, 25),
-				       ('SKU-003', 'Limited edition monitor', 1, 1)
-				ON CONFLICT (sku) DO NOTHING
-				""");
+		this.jdbc.batchUpdate("""
+				WITH added AS (
+				    INSERT INTO inventory (sku, name, total_quantity, available_quantity)
+				    VALUES (?, ?, ?, ?)
+				    ON CONFLICT (sku) DO NOTHING
+				    RETURNING sku, total_quantity - available_quantity AS taken
+				)
+				INSERT INTO reservation (id, owner_subject, sku, quantity, status, created_at)
+				SELECT gen_random_uuid(), 'sample-customer', sku, taken, 'ACTIVE', now()
+				FROM added
+				WHERE taken > 0
+				""", SampleProducts.all().stream().map(LocalDataSeeder::values).toList());
+	}
+
+	private static Object[] values(SampleProduct product) {
+		return new Object[] { product.sku(), product.name(), product.total(), product.total() - product.taken() };
 	}
 
 }

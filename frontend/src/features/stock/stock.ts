@@ -16,7 +16,7 @@ export const yourUnits = (reservations: Reservation[], sku: string) =>
 type Filters = {
   search: string;
   lowOnly: boolean;
-  /** Products that stay in the list even when they are no longer low. */
+  /** Products that stay in the list, whatever the filters say. */
   keep: string[];
 };
 
@@ -24,8 +24,8 @@ export function findProducts(products: Product[], { search, lowOnly, keep }: Fil
   const text = search.trim().toLowerCase();
   return products.filter(
     (product) =>
-      (!lowOnly || isLow(product) || keep.includes(product.sku)) &&
-      `${product.name} ${product.sku}`.toLowerCase().includes(text),
+      keep.includes(product.sku) ||
+      ((!lowOnly || isLow(product)) && `${product.name} ${product.sku}`.toLowerCase().includes(text)),
   );
 }
 

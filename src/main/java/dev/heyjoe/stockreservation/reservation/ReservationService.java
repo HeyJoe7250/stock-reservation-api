@@ -2,6 +2,7 @@ package dev.heyjoe.stockreservation.reservation;
 
 import java.time.Clock;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import dev.heyjoe.stockreservation.common.NotFoundException;
@@ -34,8 +35,22 @@ public class ReservationService {
 		this.clock = clock;
 	}
 
+	/**
+	 * Repeating a request with the same key returns the first reservation, even after it was
+	 * released, and takes no more stock. A refused request is not remembered.
+	 * @param idempotencyKey null to reserve again every time
+	 */
 	@Transactional(isolation = Isolation.READ_COMMITTED)
-	public Reservation reserve(String ownerSubject, String sku, int quantity) {
+	public Reservation reserve(String ownerSubject, UUID idempotencyKey, String sku, int quantity) {
+		if (idempotencyKey != null) {
+			this.reservations.lockKey(ownerSubject, idempotencyKey.toString());
+			Optional<Reservation> earlier = this.reservations.findByOwnerSubjectAndIdempotencyKey(ownerSubject,
+					idempotencyKey);
+			if (earlier.isPresent()) {
+				return earlier.filter((reservation) -> reservation.isFor(sku, quantity))
+					.orElseThrow(IdempotencyKeyReusedException::new);
+			}
+		}
 		if (this.inventory.deductIfAvailable(sku, quantity) == 0) {
 			if (!this.inventory.existsById(sku)) {
 				throw new NotFoundException("Unknown SKU.");
@@ -43,7 +58,7 @@ public class ReservationService {
 			throw new InsufficientStockException();
 		}
 		return this.reservations
-			.saveAndFlush(new Reservation(ownerSubject, sku, quantity, this.clock.instant()));
+			.saveAndFlush(new Reservation(ownerSubject, idempotencyKey, sku, quantity, this.clock.instant()));
 	}
 
 	/** Releasing an already released reservation succeeds without changing anything. */

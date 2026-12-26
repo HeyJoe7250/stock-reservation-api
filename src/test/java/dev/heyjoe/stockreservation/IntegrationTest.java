@@ -74,6 +74,15 @@ public abstract class IntegrationTest {
 		return postReservation(this.client, json);
 	}
 
+	protected RestTestClient.ResponseSpec reserveWithKey(RestTestClient client, Object key, String sku, int quantity) {
+		return client.post()
+			.uri("/reservations")
+			.header("Idempotency-Key", key.toString())
+			.contentType(MediaType.APPLICATION_JSON)
+			.body("{\"sku\":\"%s\",\"quantity\":%d}".formatted(sku, quantity))
+			.exchange();
+	}
+
 	private RestTestClient.ResponseSpec postReservation(RestTestClient client, String json) {
 		return client.post().uri("/reservations").contentType(MediaType.APPLICATION_JSON).body(json).exchange();
 	}

@@ -1,7 +1,5 @@
 import { http, HttpResponse } from 'msw/http';
-import type { Product, Reservation } from '../features/stock/api';
-
-type NewReservation = Pick<Reservation, 'sku' | 'quantity'>;
+import type { NewReservation, Product, Reservation } from '../features/stock/api';
 
 const status = (code: number) => new HttpResponse(null, { status: code });
 const userOf = (request: Request) => request.headers.get('Authorization')?.replace('Bearer ', '') ?? '';
@@ -15,14 +13,15 @@ export class FakeApi {
   ];
   isDown = false;
   loginsExpired = false;
+  /** Reserves as usual, but the first answer for each request never arrives. */
+  losesAnswers = false;
   private reservations: (Reservation & { owner: string })[] = [];
+  private byKey = new Map<string, Reservation>();
   private nextId = 1;
 
   // The order matters: a handler that returns nothing passes the request on to the next one.
   readonly handlers = [
-    http.all('*', () => {
-      if (this.isDown) return HttpResponse.error();
-    }),
+    http.all('*', () => (this.isDown ? HttpResponse.error() : undefined)),
 
     http.post('/realms/stock/protocol/openid-connect/token', async ({ request }) => {
       const form = await request.formData();
@@ -30,19 +29,22 @@ export class FakeApi {
       return form.get('password') === username ? HttpResponse.json({ access_token: username }) : status(400);
     }),
 
-    http.all('*', ({ request }) => {
-      if (!userOf(request) || this.loginsExpired) return status(401);
-    }),
+    http.all('*', ({ request }) => (!userOf(request) || this.loginsExpired ? status(401) : undefined)),
 
     http.get('/inventory', () => HttpResponse.json(this.products)),
 
     http.get('/reservations', ({ request }) =>
-      HttpResponse.json(this.reservations.filter(({ owner }) => owner === userOf(request))),
+      HttpResponse.json(this.reservations.filter((r) => r.owner === userOf(request) && r.status === 'ACTIVE')),
     ),
 
-    http.post('/reservations', async ({ request }) => {
-      const { sku, quantity } = (await request.json()) as NewReservation;
-      return status(this.reserveAs(userOf(request), sku, quantity) ? 201 : 409);
+    http.post<never, Omit<NewReservation, 'key'>>('/reservations', async ({ request }) => {
+      const { sku, quantity } = await request.json();
+      const key = request.headers.get('Idempotency-Key') ?? '';
+      const earlier = this.byKey.get(key);
+      const reservation = earlier ?? this.reserveAs(userOf(request), sku, quantity);
+      if (reservation) this.byKey.set(key, reservation);
+      if (this.losesAnswers && !earlier) return HttpResponse.error();
+      return reservation ? HttpResponse.json(reservation, { status: 201 }) : status(409);
     }),
 
     http.delete('/reservations/:id', ({ request, params }) =>
@@ -50,16 +52,18 @@ export class FakeApi {
     ),
   ];
 
-  /** What another user does at the same moment. Returns false when there is not enough stock. */
+  /** What another user does at the same moment. Returns null when there is not enough stock. */
   reserveAs(owner: string, sku: string, quantity: number) {
     const product = this.find(sku);
     if (product.availableQuantity < quantity) {
-      return false;
+      return null;
     }
     product.availableQuantity -= quantity;
     const id = `reservation-${this.nextId++}`;
-    this.reservations.unshift({ id, sku, quantity, createdAt: new Date().toISOString(), owner });
-    return true;
+    const createdAt = new Date().toISOString();
+    const reservation = { id, sku, quantity, status: 'ACTIVE' as Reservation['status'], createdAt, owner };
+    this.reservations.unshift(reservation);
+    return reservation;
   }
 
   private releaseAs(owner: string, id: string) {
@@ -67,8 +71,10 @@ export class FakeApi {
     if (!reservation) {
       return false;
     }
-    this.reservations = this.reservations.filter((r) => r !== reservation);
-    this.find(reservation.sku).availableQuantity += reservation.quantity;
+    if (reservation.status === 'ACTIVE') {
+      reservation.status = 'RELEASED';
+      this.find(reservation.sku).availableQuantity += reservation.quantity;
+    }
     return true;
   }
 

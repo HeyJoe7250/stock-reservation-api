@@ -2,6 +2,7 @@ package dev.heyjoe.stockreservation.common;
 
 import java.util.List;
 
+import dev.heyjoe.stockreservation.reservation.IdempotencyKeyReusedException;
 import dev.heyjoe.stockreservation.reservation.InsufficientStockException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,6 +33,13 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	ProblemDetail handleInsufficientStock(InsufficientStockException ex) {
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
 		problem.setTitle("Insufficient stock");
+		return problem;
+	}
+
+	@ExceptionHandler
+	ProblemDetail handleIdempotencyKeyReused(IdempotencyKeyReusedException ex) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
+		problem.setTitle("Idempotency key reused");
 		return problem;
 	}
 

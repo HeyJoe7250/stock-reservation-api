@@ -4,6 +4,10 @@ export class ApiError extends Error {
   }
 }
 
+/** True when the server may have done what we asked without us hearing about it. */
+export const isUnanswered = (error: unknown) =>
+  !(error instanceof ApiError && error.status < 500);
+
 export async function request(path: string, init?: RequestInit): Promise<Response> {
   const response = await fetch(path, init);
   if (!response.ok) {

@@ -23,6 +23,8 @@ public class Reservation {
 
 	private String ownerSubject;
 
+	private UUID idempotencyKey;
+
 	private String sku;
 
 	private int quantity;
@@ -37,12 +39,17 @@ public class Reservation {
 	protected Reservation() {
 	}
 
-	Reservation(String ownerSubject, String sku, int quantity, Instant createdAt) {
+	Reservation(String ownerSubject, UUID idempotencyKey, String sku, int quantity, Instant createdAt) {
 		this.ownerSubject = ownerSubject;
+		this.idempotencyKey = idempotencyKey;
 		this.sku = sku;
 		this.quantity = quantity;
 		this.status = ReservationStatus.ACTIVE;
 		this.createdAt = createdAt;
+	}
+
+	boolean isFor(String sku, int quantity) {
+		return this.sku.equals(sku) && this.quantity == quantity;
 	}
 
 	boolean isReleased() {

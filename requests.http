@@ -41,6 +41,14 @@ Authorization: Bearer {{bob}}
 DELETE http://localhost:8080/reservations/{{reservation}}
 Authorization: Bearer {{alice}}
 
+### Sending the same request again reserves only once (201 with the same id)
+POST http://localhost:8080/reservations
+Authorization: Bearer {{alice}}
+Idempotency-Key: 6f1c2f0e-3f0b-4c57-9f0a-2d6f4f3f9a11
+Content-Type: application/json
+
+{"sku": "SKU-002", "quantity": 1}
+
 ### Reserving more than is available (409)
 POST http://localhost:8080/reservations
 Authorization: Bearer {{alice}}

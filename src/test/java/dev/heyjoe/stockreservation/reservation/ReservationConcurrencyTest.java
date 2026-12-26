@@ -61,6 +61,24 @@ class ReservationConcurrencyTest extends IntegrationTest {
 		assertThat(reservations("LAST-ONE", "ACTIVE")).isEqualTo(1);
 	}
 
+	/** The second request waits for the first, so it finds that reservation instead of empty stock. */
+	@Test
+	void theSameRequestSentTwiceAtOnceReservesTheLastUnitOnce() throws Exception {
+		UUID key = UUID.randomUUID();
+		Callable<ReservationResponse> request = () -> reserveWithKey(this.client, key, "LAST-ONE", 1).expectStatus()
+			.isCreated()
+			.expectBody(ReservationResponse.class)
+			.returnResult()
+			.getResponseBody();
+
+		List<ReservationResponse> replies = race("SELECT 1 FROM inventory WHERE sku = ? FOR UPDATE", "LAST-ONE",
+				request, request);
+
+		assertThat(replies.get(0)).isEqualTo(replies.get(1));
+		assertThat(available("LAST-ONE")).isZero();
+		assertThat(reservations("LAST-ONE", "ACTIVE")).isEqualTo(1);
+	}
+
 	/**
 	 * Demonstrates the bug the service avoids, and proves that the race above detects it.
 	 */

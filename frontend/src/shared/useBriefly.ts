@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** A value that disappears by itself, for messages like "Reserved". */
 export function useBriefly<T>(milliseconds: number) {
@@ -7,11 +7,14 @@ export function useBriefly<T>(milliseconds: number) {
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  function show(newValue: T) {
-    clearTimeout(timer.current);
-    setValue(newValue);
-    timer.current = window.setTimeout(() => setValue(null), milliseconds);
-  }
+  const show = useCallback(
+    (newValue: T) => {
+      clearTimeout(timer.current);
+      setValue(newValue);
+      timer.current = window.setTimeout(() => setValue(null), milliseconds);
+    },
+    [milliseconds],
+  );
 
   return [value, show] as const;
 }

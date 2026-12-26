@@ -15,7 +15,7 @@ docker compose up -d --wait
 
 In Windows PowerShell, the second command is `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"`.
 
-The API runs at http://localhost:8080 with three sample products: `SKU-001`, `SKU-002` and `SKU-003`. To start over with fresh data, run `docker compose down -v`.
+The API runs at http://localhost:8080 with 303 sample products. The examples use `SKU-001`, `SKU-002` and `SKU-003`. To start over with fresh data, run `docker compose down -v`.
 
 ## Use it in the browser
 
@@ -70,6 +70,12 @@ The second customer waits for the first, PostgreSQL checks the condition again, 
 
 The reservation is saved in the same transaction, so a failure undoes both steps. Releasing locks the reservation first, so its stock is returned exactly once.
 
+## How it prevents reserving twice
+
+If the answer to a request gets lost, the client cannot know whether the stock was reserved. It can send the same request again with the same `Idempotency-Key` header, which is a UUID that the client makes up. The API then returns the first reservation and takes no more stock, even when both requests arrive at the same moment. Its `status` is `RELEASED` if you have released it since. Using a key again for a different product or amount returns 422. The user interface does this for you.
+
+Without the header, every request makes a new reservation.
+
 ## Tests
 
 ```bash
@@ -81,12 +87,12 @@ The tests only need Docker and use their own temporary database. [`ReservationCo
 ```bash
 cd frontend
 npm test
+npm run lint
 ```
 
-These tests use the whole user interface like a person does. Mock Service Worker answers its requests, so they need neither Docker nor the API.
+These tests use the whole user interface like a person does. Mock Service Worker answers its requests, so they need neither Docker nor the API. The linter also checks types, React rules and accessibility.
 
 ## Limitations
 
 - **The setup here is for local use only**, because its passwords are public. To deploy it, use HTTPS and your own identity provider, leave out the `local` profile, and set `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` and `JWT_ISSUER_URI`. Access tokens need `stock-reservation-api` as their audience.
 - Reservations never expire, and there is no limit per user.
-- Sending the same `POST` twice creates two reservations.

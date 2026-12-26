@@ -5,7 +5,7 @@
 .top, .sheet { width: 100%; max-width: 1344px; margin: 0 auto; }
 .top { height: 88px; padding: 0 56px; display: flex; align-items: center; gap: 8px; }
 .top h1 { margin-right: auto; font-size: 22px; letter-spacing: -0.005em; }
-.top button { margin-right: -8px; }
+.top button:last-child { margin-right: -8px; }
 .username { color: var(--muted); text-transform: capitalize; }
 
 .sheet { --corner: 10px; padding: 0 32px 32px; display: grid; grid-template-columns: minmax(0, 1fr) var(--side); }

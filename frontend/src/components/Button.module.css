@@ -1,8 +1,8 @@
 .button { height: var(--control-height); padding: 0 12px; border: 1px solid transparent; border-radius: 6px; background: none; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .button:is(:disabled, .waiting) { cursor: default; }
 
-.primary { background: var(--accent); color: #fff; }
-.primary:hover, .primary.waiting { background: var(--accent-dark); }
+.primary { background: var(--action); color: #fff; }
+.primary:hover, .primary.waiting { background: var(--action-hover); }
 .primary:disabled { background: var(--taken); color: var(--muted); }
 .primary.waiting::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 8px; border: 2px solid; border-right-color: transparent; border-radius: 50%; vertical-align: -1px; animation: turn 0.8s linear infinite; }
 @keyframes turn { to { rotate: 1turn; } }
@@ -11,7 +11,7 @@
 .secondary:not(:disabled):hover { border-color: var(--control); background: var(--hover); }
 .secondary:disabled { border-color: var(--line); color: var(--muted); }
 .secondary.waiting { color: var(--muted); }
-.secondary[aria-pressed='true'], .secondary[aria-pressed='true']:hover { border-color: var(--ink); background: var(--ink); color: #fff; }
+.secondary[aria-pressed='true'], .secondary[aria-pressed='true']:hover { border-color: var(--ink); background: var(--ink); color: var(--surface); }
 
 .plain { padding: 0 8px; color: var(--muted); }
 .plain:hover { color: var(--ink); }

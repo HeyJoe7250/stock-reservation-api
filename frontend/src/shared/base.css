@@ -2,29 +2,34 @@
  * The colours, sizes and basic text styles that everything uses.
  * One accent: it only means "the main action" or "this is yours". Everything else is neutral.
  *
+ * Every colour is light-dark(light, dark). The computer decides which one, unless you choose with ThemeButton.
+ *
  * Screen widths used in all CSS files:
  *   1600 and up     more room
  *   1239 and below  your reservations open from the bottom
  *   919 and below   phone and small tablet, each product becomes a block
  */
 :root {
-  --page: #f3f4f6;
-  --surface: #fff;
-  --hover: #f8f9fa;
-  --line: #e4e7eb;
-  --control: #858e9b;
-  --control-soft: #c5cbd4;
-  --ink: #141a24;
-  --muted: #586170;
-  --accent: #1f3fc4;
-  --accent-dark: #17309a;
-  --accent-light: #b9c5f3;
-  --accent-tint: #e9edfc;
-  --available: #8691a2;
-  --taken: #e6e9ed;
-  --low: #8a5300;
-  --error: #b3261e;
-  --error-tint: #fdf2f1;
+  color-scheme: light dark;
+  --page: light-dark(#f3f4f6, #0f1318);
+  --surface: light-dark(#fff, #181d25);
+  --hover: light-dark(#f8f9fa, #1d232c);
+  --line: light-dark(#e4e7eb, #2a313c);
+  --control: light-dark(#858e9b, #717c8c);
+  --control-soft: light-dark(#c5cbd4, #414b59);
+  --ink: light-dark(#141a24, #e8ebf0);
+  --muted: light-dark(#586170, #a0a9b6);
+  --accent: light-dark(#1f3fc4, #8299ff);
+  --action: light-dark(#1f3fc4, #3b57d9);
+  --action-hover: light-dark(#17309a, #4b67ea);
+  --accent-light: light-dark(#b9c5f3, #33427e);
+  --accent-tint: light-dark(#e9edfc, #222c4c);
+  --available: light-dark(#8691a2, #5d6878);
+  --taken: light-dark(#e6e9ed, #2c333e);
+  --disabled: light-dark(#b4bbc6, #4d5766);
+  --low: light-dark(#8a5300, #e2a54a);
+  --error: light-dark(#b3261e, #ff9389);
+  --error-tint: light-dark(#fdf2f1, #33201f);
 
   --edge: 24px;
   --side: 372px;
@@ -35,6 +40,9 @@
   font: 15px/1.4 'Archivo Variable', 'Segoe UI', system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
+
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
 
 @media (min-width: 1600px) {
   :root { --edge: 28px; --side: 400px; --control-height: 40px; --small: 14px; font-size: 16px; }

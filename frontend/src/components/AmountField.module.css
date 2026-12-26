@@ -8,7 +8,7 @@
 .amount button:first-child { left: 0; }
 .amount button:last-child { right: 0; }
 .amount button:not(:disabled):hover { color: var(--accent); }
-.amount button:disabled { color: #b4bbc6; cursor: default; }
+.amount button:disabled { color: var(--disabled); cursor: default; }
 .amount button:focus-visible { outline-offset: -3px; }
 
 @media (min-width: 1600px) {

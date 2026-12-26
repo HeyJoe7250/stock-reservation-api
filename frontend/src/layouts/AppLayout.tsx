@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Button } from '../components/Button';
+import { ThemeButton } from '../components/ThemeButton';
 import styles from './AppLayout.module.css';
 
 type Props = {
@@ -20,6 +21,7 @@ export function AppLayout({ username, onLogOut, roomy = false, notice, side, chi
       <header className={styles.top}>
         <h1>Stock Reservation</h1>
         <span className={styles.username}>{username}</span>
+        <ThemeButton />
         <Button look="plain" onClick={onLogOut}>Log out</Button>
       </header>
       <div className={`${styles.sheet} ${notice ? styles.withNotice : ''}`}>
