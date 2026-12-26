@@ -53,7 +53,8 @@ class AuthenticationTest extends IntegrationTest {
 		return Stream.of(argumentSet("garbage", "not-a-token"),
 				argumentSet("signed with another key", TestIssuer.forgedToken("alice")),
 				argumentSet("unsigned",
-						new PlainJWT(new JWTClaimsSet.Builder().subject("alice")
+						new PlainJWT(new JWTClaimsSet.Builder().issuer(TestIssuer.URI)
+							.subject("alice")
 							.audience("stock-reservation-api")
 							.expirationTime(Date.from(now.plusSeconds(300)))
 							.build()).serialize()),

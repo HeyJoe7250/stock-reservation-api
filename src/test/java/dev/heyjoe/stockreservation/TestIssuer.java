@@ -30,7 +30,7 @@ public final class TestIssuer {
 
 	private static final RSAKey UNTRUSTED_KEY = generateKey();
 
-	static final String URI = start();
+	public static final String URI = start();
 
 	private TestIssuer() {
 	}

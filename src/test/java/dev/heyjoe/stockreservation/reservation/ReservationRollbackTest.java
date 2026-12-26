@@ -1,19 +1,38 @@
 package dev.heyjoe.stockreservation.reservation;
 
+import java.time.Clock;
 import java.util.UUID;
 
 import dev.heyjoe.stockreservation.IntegrationTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
-/** Makes PostgreSQL itself reject the second write of each operation. */
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doThrow;
+
+/** Makes each operation fail halfway, in the application or in PostgreSQL itself. */
 class ReservationRollbackTest extends IntegrationTest {
+
+	@MockitoSpyBean
+	private Clock clock;
 
 	@AfterEach
 	void removeFailure() {
 		this.jdbc.execute("DROP FUNCTION IF EXISTS simulate_failure() CASCADE");
+	}
+
+	@Test
+	void applicationFailureRestoresTheDeductedStock() {
+		// The service reads the clock after deducting the stock. PostgreSQL sees no error
+		// here, so only the application can roll back.
+		doThrow(new IllegalStateException("simulated failure")).when(this.clock).instant();
+
+		reserve("SKU-001", 2).expectStatus().isEqualTo(500);
+
+		assertThat(available("SKU-001")).isEqualTo(5);
+		assertThat(reservations("SKU-001", "ACTIVE")).isZero();
 	}
 
 	@Test

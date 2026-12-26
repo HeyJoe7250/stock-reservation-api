@@ -37,6 +37,29 @@ class ReservationApiTest extends IntegrationTest {
 		assertThat(fetched).as("including the exact creation time").isEqualTo(created);
 	}
 
+	/** Reads the raw JSON, because a renamed field would break the UI and other clients. */
+	@Test
+	void replyKeepsItsFieldNames() {
+		UUID id = reserved("SKU-001", 2);
+
+		this.client.get()
+			.uri("/reservations/{id}", id)
+			.exchange()
+			.expectStatus()
+			.isOk()
+			.expectBody()
+			.jsonPath("$.id")
+			.isEqualTo(id.toString())
+			.jsonPath("$.sku")
+			.isEqualTo("SKU-001")
+			.jsonPath("$.quantity")
+			.isEqualTo(2)
+			.jsonPath("$.status")
+			.isEqualTo("ACTIVE")
+			.jsonPath("$.createdAt")
+			.exists();
+	}
+
 	@ParameterizedTest
 	@ValueSource(strings = { "{\"sku\":\"SKU-001\",\"quantity\":0}", "{\"sku\":\"SKU-001\",\"quantity\":-1}",
 			"{\"sku\":\"SKU-001\"}", "{\"sku\":\"SKU-001\",\"quantity\":null}", "{\"quantity\":1}",
