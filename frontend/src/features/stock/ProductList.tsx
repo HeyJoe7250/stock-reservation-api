@@ -81,7 +81,7 @@ export function ProductList({ session, stock, isDown, onReserved }: Props) {
             key={product.sku}
             session={session}
             product={product}
-            yours={yourUnits(stock!.reservations, product.sku)}
+            yours={yourUnits(stock!.reservations, product)}
             isDown={isDown}
             onBusy={setBusy}
             onReserve={keepInList}

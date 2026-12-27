@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { ColumnHeads } from '../../components/ColumnHeads';
 import { GhostRows } from '../../components/GhostRows';
 import { SidePanel } from '../../components/SidePanel';
+import { useKeepFocus } from '../../shared/useKeepFocus';
 import type { Session } from '../auth/api';
 import type { Stock } from './api';
 import styles from './ReservationPanel.module.css';
@@ -35,19 +36,11 @@ function Reservations({ session, stock, isDown, onReleased }: ListProps) {
   // Only reservations made after the page opened light up.
   const [oldIds] = useState(() => reservations.map(({ id }) => id));
 
-  // The pressed button disappears. Move the keyboard focus to the next one.
-  const list = useRef<HTMLDivElement>(null);
-  const releasedPosition = useRef<number>(null);
-  useEffect(() => {
-    if (releasedPosition.current === null) return;
-    const buttons = list.current!.querySelectorAll('button');
-    const next = buttons[Math.min(releasedPosition.current, buttons.length - 1)] ?? list.current;
-    next.focus({ preventScroll: true });
-    releasedPosition.current = null;
-  }, [reservations]);
+  // A released or expired reservation takes its button with it.
+  const keepFocus = useKeepFocus<HTMLDivElement>();
 
   return (
-    <div ref={list} tabIndex={-1}>
+    <div {...keepFocus}>
       {reservations.length === 0 ? (
         <p className={styles.empty}>You have nothing reserved. Reserve a product to see it here.</p>
       ) : (
@@ -57,7 +50,7 @@ function Reservations({ session, stock, isDown, onReleased }: ListProps) {
         </ColumnHeads>
       )}
       <ul>
-        {reservations.map((reservation, position) => (
+        {reservations.map((reservation) => (
           <ReservationRow
             key={reservation.id}
             session={session}
@@ -65,10 +58,7 @@ function Reservations({ session, stock, isDown, onReleased }: ListProps) {
             name={products.find(({ sku }) => sku === reservation.sku)?.name ?? reservation.sku}
             isNew={!oldIds.includes(reservation.id)}
             isDown={isDown}
-            onReleased={(text) => {
-              releasedPosition.current = position;
-              onReleased(text);
-            }}
+            onReleased={onReleased}
           />
         ))}
       </ul>

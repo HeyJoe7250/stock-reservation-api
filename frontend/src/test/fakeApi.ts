@@ -1,6 +1,8 @@
 import { http, HttpResponse } from 'msw/http';
 import type { NewReservation, Product, Reservation } from '../features/stock/api';
 
+const HOLD_FOR_MS = 15 * 60_000;
+
 const status = (code: number) => new HttpResponse(null, { status: code });
 const userOf = (request: Request) => request.headers.get('Authorization')?.replace('Bearer ', '') ?? '';
 
@@ -60,8 +62,15 @@ export class FakeApi {
     }
     product.availableQuantity -= quantity;
     const id = `reservation-${this.nextId++}`;
-    const createdAt = new Date().toISOString();
-    const reservation = { id, sku, quantity, status: 'ACTIVE' as Reservation['status'], createdAt, owner };
+    const reservation: Reservation & { owner: string } = {
+      id,
+      sku,
+      quantity,
+      status: 'ACTIVE',
+      createdAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + HOLD_FOR_MS).toISOString(),
+      owner,
+    };
     this.reservations.unshift(reservation);
     return reservation;
   }
@@ -71,11 +80,24 @@ export class FakeApi {
     if (!reservation) {
       return false;
     }
+    this.end(reservation, 'RELEASED');
+    return true;
+  }
+
+  /** What the server does by itself when the time is over. */
+  expireAll() {
+    this.products.forEach(({ sku }) => this.expire(sku));
+  }
+
+  expire(sku: string) {
+    this.reservations.filter((r) => r.sku === sku).forEach((reservation) => this.end(reservation, 'EXPIRED'));
+  }
+
+  private end(reservation: Reservation, reason: 'RELEASED' | 'EXPIRED') {
     if (reservation.status === 'ACTIVE') {
-      reservation.status = 'RELEASED';
+      reservation.status = reason;
       this.find(reservation.sku).availableQuantity += reservation.quantity;
     }
-    return true;
   }
 
   private find(sku: string) {

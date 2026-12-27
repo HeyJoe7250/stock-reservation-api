@@ -40,6 +40,9 @@ class ReservationConcurrencyTest extends IntegrationTest {
 	private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
 	@Autowired
+	private ReservationService service;
+
+	@Autowired
 	private DataSource dataSource;
 
 	@Autowired
@@ -109,6 +112,20 @@ class ReservationConcurrencyTest extends IntegrationTest {
 		assertThat(statuses).containsExactly(204, 204);
 		assertThat(available("SKU-001")).isEqualTo(3);
 		assertThat(reservations("SKU-001", "RELEASED")).isEqualTo(1);
+	}
+
+	@Test
+	void releasingAtTheMomentOfExpiryRestoresStockOnce() throws Exception {
+		UUID id = reserved("SKU-001", 2);
+		reserved("SKU-001", 2);
+
+		race("SELECT 1 FROM reservation WHERE id = ? FOR UPDATE", id, () -> status(release(id)), () -> {
+			this.service.expire(id);
+			return 204;
+		});
+
+		assertThat(available("SKU-001")).isEqualTo(3);
+		assertThat(reservations("SKU-001", "ACTIVE")).isEqualTo(1);
 	}
 
 	@Test

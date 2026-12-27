@@ -10,8 +10,11 @@ export const units = (count: number) => (count === 1 ? '1 unit' : `${count} unit
 export const totalUnits = (reservations: Reservation[]) =>
   reservations.reduce((sum, { quantity }) => sum + quantity, 0);
 
-export const yourUnits = (reservations: Reservation[], sku: string) =>
-  totalUnits(reservations.filter((reservation) => reservation.sku === sku));
+/** Never more than the units that are not available, even when a reservation ended while the page was loading. */
+export function yourUnits(reservations: Reservation[], { sku, totalQuantity, availableQuantity }: Product) {
+  const reserved = totalUnits(reservations.filter((reservation) => reservation.sku === sku));
+  return Math.min(reserved, totalQuantity - availableQuantity);
+}
 
 type Filters = {
   search: string;

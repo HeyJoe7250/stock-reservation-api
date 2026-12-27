@@ -70,6 +70,11 @@ export const products = () => within(screen.getByRole('list', { name: 'Products'
 // `hidden`: the test browser cannot open this panel, so it stays closed like on a phone.
 export const myReservations = () => within(screen.getByRole('complementary', { hidden: true }));
 
+/** Nothing in a closed panel can have the focus. This shows it like on a wide screen. */
+export const showMyReservations = () => {
+  screen.getByRole('complementary', { hidden: true }).style.display = 'block';
+};
+
 export const releaseButton = (name: string) =>
   myReservations().getByRole('button', { name: `Release ${name}`, hidden: true });
 

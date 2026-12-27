@@ -19,7 +19,10 @@ class LocalDataSeeder implements ApplicationRunner {
 		this.jdbc = jdbc;
 	}
 
-	/** Units that are taken get a reservation too, so the stock always adds up. */
+	/**
+	 * Units that are taken get a reservation too, so the stock always adds up. It never
+	 * expires, so the sample stock stays varied.
+	 */
 	@Override
 	public void run(ApplicationArguments args) {
 		this.jdbc.batchUpdate("""

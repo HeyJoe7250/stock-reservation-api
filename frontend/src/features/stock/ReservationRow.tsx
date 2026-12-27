@@ -1,5 +1,5 @@
 import { Button } from '../../components/Button';
-import { formatTime } from '../../shared/formatTime';
+import { formatClock, formatTime } from '../../shared/formatTime';
 import type { Session } from '../auth/api';
 import type { Reservation } from './api';
 import styles from './ReservationRow.module.css';
@@ -15,16 +15,18 @@ type Props = {
 };
 
 export function ReservationRow({ session, reservation, name, isNew, isDown, onReleased }: Props) {
-  const { quantity, createdAt } = reservation;
+  const { quantity, createdAt, expiresAt } = reservation;
   const release = useRelease(session, () => onReleased(`Released ${quantity} × ${name}`));
   const label = release.isPending ? 'Releasing' : 'Release';
 
   return (
-    <li className={isNew ? `${styles.row} ${styles.new}` : styles.row}>
+    <li tabIndex={-1} className={isNew ? `${styles.row} ${styles.new}` : styles.row}>
       <strong>{quantity}</strong>
       <div>
         <h3>{name}</h3>
-        <p className="muted small">Reserved {formatTime(createdAt)}</p>
+        <p className="muted small">
+          {expiresAt ? `Held until ${formatClock(expiresAt)}` : `Reserved ${formatTime(createdAt)}`}
+        </p>
       </div>
       <Button
         look="secondary"

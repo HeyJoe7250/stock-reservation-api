@@ -7,8 +7,10 @@ export type Reservation = {
   id: string;
   sku: string;
   quantity: number;
-  status: 'ACTIVE' | 'RELEASED';
+  status: 'ACTIVE' | 'RELEASED' | 'EXPIRED';
   createdAt: string;
+  /** Then the units go back by themselves. Missing when it never expires. */
+  expiresAt?: string;
 };
 
 export type NewReservation = {
@@ -29,7 +31,7 @@ function send(session: Session, path: string, { headers, ...options }: Options) 
   });
 }
 
-// Loaded together, so the products and your reservations always match on screen.
+// Loaded together, so both change on screen at the same moment. The stock can still change between the two answers.
 export async function getStock(session: Session, signal: AbortSignal): Promise<Stock> {
   const [products, reservations] = await Promise.all([
     send(session, '/inventory', { signal }),

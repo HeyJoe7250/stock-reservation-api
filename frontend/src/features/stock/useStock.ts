@@ -35,8 +35,8 @@ export function useReserve(session: Session, onReserved: () => void) {
       let sent = request;
       try {
         const reservation = await reserve(session, sent);
-        if (reservation.status === 'RELEASED') {
-          // An earlier try did work, and was released since. Reserving again needs a new key.
+        if (reservation.status !== 'ACTIVE') {
+          // An earlier try did work, but that reservation has ended since. Reserving again needs a new key.
           sent = { ...request, key: newUuid() };
           await reserve(session, sent);
         }

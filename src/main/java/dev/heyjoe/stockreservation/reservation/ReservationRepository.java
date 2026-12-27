@@ -1,5 +1,6 @@
 package dev.heyjoe.stockreservation.reservation;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,13 +15,22 @@ interface ReservationRepository extends JpaRepository<Reservation, UUID> {
 
 	Optional<Reservation> findByIdAndOwnerSubject(UUID id, String ownerSubject);
 
-	Optional<Reservation> findByOwnerSubjectAndIdempotencyKey(String ownerSubject, UUID idempotencyKey);
-
 	List<Reservation> findByOwnerSubjectAndStatusOrderByCreatedAtDesc(String ownerSubject, ReservationStatus status);
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("SELECT r FROM Reservation r WHERE r.id = :id AND r.ownerSubject = :ownerSubject")
 	Optional<Reservation> findForUpdate(UUID id, String ownerSubject);
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("SELECT r FROM Reservation r WHERE r.id = :id")
+	Optional<Reservation> findForUpdate(UUID id);
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("SELECT r FROM Reservation r WHERE r.ownerSubject = :ownerSubject AND r.idempotencyKey = :idempotencyKey")
+	Optional<Reservation> findByKeyForUpdate(String ownerSubject, UUID idempotencyKey);
+
+	@Query("SELECT r.id FROM Reservation r WHERE r.status = ACTIVE AND r.expiresAt <= :now ORDER BY r.expiresAt")
+	List<UUID> findDue(Instant now);
 
 	/**
 	 * Makes requests with the same key wait for each other until the transaction ends. A

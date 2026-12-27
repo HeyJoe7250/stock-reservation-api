@@ -34,6 +34,12 @@ public abstract class IntegrationTest {
 
 	protected RestTestClient anonymous;
 
+	/** Tests run the expiry check themselves, so it never surprises another test. */
+	@DynamicPropertySource
+	static void doNotExpireInTheBackground(DynamicPropertyRegistry properties) {
+		properties.add("reservations.expiry-check-every", () -> "1h");
+	}
+
 	@DynamicPropertySource
 	static void trustTestIssuer(DynamicPropertyRegistry properties) {
 		properties.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", () -> TestIssuer.URI);
@@ -102,6 +108,11 @@ public abstract class IntegrationTest {
 	protected UUID reserved(String sku, int quantity) {
 		reserve(sku, quantity).expectStatus().isCreated();
 		return this.jdbc.queryForObject("SELECT id FROM reservation ORDER BY created_at DESC LIMIT 1", UUID.class);
+	}
+
+	/** Pretends that the time to keep this reservation is over. */
+	protected void makeDue(UUID id) {
+		this.jdbc.update("UPDATE reservation SET expires_at = now() - interval '1 minute' WHERE id = ?", id);
 	}
 
 	protected int available(String sku) {

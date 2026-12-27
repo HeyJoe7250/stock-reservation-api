@@ -1,6 +1,6 @@
 # Stock Reservation API
 
-A small inventory service that reserves and releases stock without overselling, even when two customers want the last unit at the same moment. Users log in and can only see and release their own reservations.
+A small inventory service that reserves and releases stock without overselling, even when two customers want the last unit at the same moment. Reservations expire after 15 minutes. Users log in and can only see and release their own reservations.
 
 Built with Java 25, Spring Boot 4.2, PostgreSQL 18 and Keycloak 26. The user interface uses React 19 and TypeScript.
 
@@ -51,7 +51,7 @@ The sample users are `alice` / `alice` and `bob` / `bob`. You can manage users a
 | `POST /reservations` with `{"sku":"SKU-001","quantity":2}` | 201, or 409 if there is not enough stock |
 | `GET /reservations` | Your active reservations, newest first |
 | `GET /reservations/{id}` | One of your reservations |
-| `DELETE /reservations/{id}` | 204; releasing twice is safe |
+| `DELETE /reservations/{id}` | 204; releasing twice, or after it expired, is safe |
 | `GET /actuator/health` | Health check, no login needed |
 
 Invalid input returns 400, a missing or invalid login 401, and anything unknown 404. Someone else's reservation also returns 404, so the API never reveals that it exists.
@@ -72,9 +72,15 @@ The reservation is saved in the same transaction, so a failure undoes both steps
 
 ## How it prevents reserving twice
 
-If the answer to a request gets lost, the client cannot know whether the stock was reserved. It can send the same request again with the same `Idempotency-Key` header, which is a UUID that the client makes up. The API then returns the first reservation and takes no more stock, even when both requests arrive at the same moment. Its `status` is `RELEASED` if you have released it since. Using a key again for a different product or amount returns 422. The user interface does this for you.
+If the answer to a request gets lost, the client cannot know whether the stock was reserved. It can send the same request again with the same `Idempotency-Key` header, which is a UUID that the client makes up. The API then returns the first reservation and takes no more stock, even when both requests arrive at the same moment. Its `status` shows whether it has been released or has expired since. Using a key again for a different product or amount returns 422. The user interface does this for you.
 
 Without the header, every request makes a new reservation.
+
+## How reservations expire
+
+A reservation holds its stock for 15 minutes. After that, a check that runs every 10 seconds gives the stock back and changes the `status` to `EXPIRED`. It locks the reservation first, just like releasing does, so the stock is returned once even if the customer releases it at that moment or several copies of the service run the check.
+
+Change the times with `RESERVATIONS_HOLD_FOR` and `RESERVATIONS_EXPIRY_CHECK_EVERY`, for example `30m`.
 
 ## Tests
 
@@ -95,4 +101,4 @@ These tests use the whole user interface like a person does. Mock Service Worker
 ## Limitations
 
 - **The setup here is for local use only**, because its passwords are public. To deploy it, use HTTPS and your own identity provider, leave out the `local` profile, and set `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` and `JWT_ISSUER_URI`. Access tokens need `stock-reservation-api` as their audience.
-- Reservations never expire, and there is no limit per user.
+- There is no limit on how much one user can reserve.

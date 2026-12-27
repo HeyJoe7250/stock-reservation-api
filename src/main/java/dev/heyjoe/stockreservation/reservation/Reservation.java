@@ -34,30 +34,40 @@ public class Reservation {
 
 	private Instant createdAt;
 
+	/** Null for a reservation that never expires. */
+	private Instant expiresAt;
+
+	/** When the stock was given back, by the customer or because it expired. */
 	private Instant releasedAt;
 
 	protected Reservation() {
 	}
 
-	Reservation(String ownerSubject, UUID idempotencyKey, String sku, int quantity, Instant createdAt) {
+	Reservation(String ownerSubject, UUID idempotencyKey, String sku, int quantity, Instant createdAt,
+			Instant expiresAt) {
 		this.ownerSubject = ownerSubject;
 		this.idempotencyKey = idempotencyKey;
 		this.sku = sku;
 		this.quantity = quantity;
 		this.status = ReservationStatus.ACTIVE;
 		this.createdAt = createdAt;
+		this.expiresAt = expiresAt;
 	}
 
 	boolean isFor(String sku, int quantity) {
 		return this.sku.equals(sku) && this.quantity == quantity;
 	}
 
-	boolean isReleased() {
-		return this.status == ReservationStatus.RELEASED;
+	boolean isActive() {
+		return this.status == ReservationStatus.ACTIVE;
 	}
 
-	void release(Instant releasedAt) {
-		this.status = ReservationStatus.RELEASED;
+	boolean isDue(Instant now) {
+		return this.expiresAt != null && !this.expiresAt.isAfter(now);
+	}
+
+	void end(ReservationStatus reason, Instant releasedAt) {
+		this.status = reason;
 		this.releasedAt = releasedAt;
 	}
 
@@ -79,6 +89,10 @@ public class Reservation {
 
 	public Instant getCreatedAt() {
 		return this.createdAt;
+	}
+
+	public Instant getExpiresAt() {
+		return this.expiresAt;
 	}
 
 	public Instant getReleasedAt() {

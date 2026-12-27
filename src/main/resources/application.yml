@@ -22,6 +22,10 @@ spring:
     mapper:
       allow-coercion-of-scalars: false
 
+reservations:
+  hold-for: 15m
+  expiry-check-every: 10s
+
 management:
   endpoints:
     web:

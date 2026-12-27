@@ -1,8 +1,9 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { StockBar } from '../../components/StockBar';
 import { ApiError } from '../../shared/http';
 import { newUuid } from '../../shared/newUuid';
 import { useBriefly } from '../../shared/useBriefly';
+import { useKeepFocus } from '../../shared/useKeepFocus';
 import type { Session } from '../auth/api';
 import type { Product } from './api';
 import styles from './ProductRow.module.css';
@@ -36,11 +37,7 @@ export const ProductRow = memo(function ProductRow(props: Props) {
   const gotLast = available === 0 && yours > 0 && reserving.isSuccess;
 
   // The form disappears with the last unit. Keep the keyboard focus in this row.
-  const soldOut = useRef<HTMLParagraphElement>(null);
-  const usedAndGone = available === 0 && !unanswered && !reserving.isIdle;
-  useEffect(() => {
-    if (usedAndGone) soldOut.current?.focus({ preventScroll: true });
-  }, [usedAndGone]);
+  const keepFocus = useKeepFocus<HTMLDivElement>();
 
   const isBusy = reserving.isPending || unanswered !== null;
   useEffect(() => onBusy(sku, isBusy), [onBusy, sku, isBusy]);
@@ -98,7 +95,7 @@ export const ProductRow = memo(function ProductRow(props: Props) {
           picked={isInStock && !justReserved ? wanted : 0}
         />
       </div>
-      <div className={styles.order}>
+      <div {...keepFocus} className={styles.order}>
         {available > 0 || unanswered ? (
           <ReserveForm
             name={name}
@@ -112,7 +109,7 @@ export const ProductRow = memo(function ProductRow(props: Props) {
             onSubmit={submit}
           />
         ) : (
-          <p ref={soldOut} tabIndex={-1} className={gotLast ? styles.got : 'muted'}>
+          <p className={gotLast ? styles.got : 'muted'}>
             {!gotLast ? 'None left' : asked === 1 ? 'You got the last one' : `You got the last ${asked}`}
           </p>
         )}
