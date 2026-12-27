@@ -1,6 +1,6 @@
 # Stock Reservation API
 
-A small inventory service that reserves and releases stock without overselling, even when two customers want the last unit at the same moment. Reservations expire after 15 minutes. Users log in and can only see and release their own reservations. Other systems can send orders with several products, which are reserved completely or not at all. Kafka turns every order into a picking task, and warehouse workers pick, pack and ship it.
+A small inventory service that reserves and releases stock without overselling, even when two customers want the last unit at the same moment. Reservations expire after 15 minutes. Users log in and can only see and release their own reservations. Other systems can send orders with several products, which are reserved completely or not at all. Kafka turns every order into a picking task, and warehouse workers pick, pack and ship it. AI assistants can look up and reserve stock through an MCP server.
 
 Built with Java 25, Spring Boot 4.2, PostgreSQL 18, Kafka 4.4 and Keycloak 26. The user interface uses React 19 and TypeScript.
 
@@ -41,6 +41,26 @@ Ready-made requests cover logging in, reserving, releasing and the error cases:
 - **Terminal, with Docker Desktop:** `docker run --rm -v "${PWD}:/workdir" jetbrains/intellij-http-client -D -L HEADERS requests.http`
 
 The sample users are `alice` / `alice` and `bob` / `bob`. You can manage users at http://localhost:8081/admin with `admin` / `admin`, in the `stock` realm.
+
+## Use it with an AI assistant
+
+The API is also an MCP server, at http://localhost:8080/mcp. An assistant that supports the [MCP specification of 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) can use it. For Claude Code:
+
+```bash
+claude mcp add --transport http --client-id stock-assistant --callback-port 6277 stock http://localhost:8080/mcp
+claude mcp login stock
+```
+
+Log in as `alice` / `alice` and ask something like "Reserve two wireless mice for me". For orders and picking, log in as `wendy` / `wendy`.
+
+| Tool | For | Does |
+|---|---|---|
+| `stock_search_products` | Everyone | Finds products and their stock |
+| `stock_list_my_reservations` | Everyone | Shows your active reservations |
+| `stock_reserve_product` | Everyone | Reserves units, after you confirm |
+| `stock_release_reservation` | Everyone | Gives units back, after you confirm |
+| `stock_list_orders`, `stock_get_order` | Order systems and warehouse staff | Shows orders with their history |
+| `stock_list_picking_tasks` | Warehouse staff | Shows picking tasks |
 
 ## API
 
@@ -134,6 +154,14 @@ WHERE o.id = c.order_id AND o.status = 'RESERVED' AND c.status = 'RESERVED'
 AND NOT EXISTS (SELECT FROM picking_task t WHERE t.order_id = o.id)"
 ```
 
+## How an assistant stays under control
+
+The assistant works with the login of its user, so it can never see or do more than that user. A tool that the user may not use is not even in its list.
+
+An assistant can misunderstand something, so it cannot change stock on its own. The first call of a tool that changes something only returns a question, such as "Reserve 2 x Wireless mouse (SKU-002)?". The program shows it to the user, and sends the call again with the answer. The question comes with a signed text that names the user and the exact request. A yes from someone else, or to a different amount, does not count. The question is also the idempotency key, so one yes never reserves twice. The program must be able to show questions. If it cannot, the tool refuses to work.
+
+This protects against mistakes of the assistant, not against a program that lies about the answer. Such a program has the token of its user, which also works for the rest of the API.
+
 ## Tests
 
 ```bash
@@ -150,12 +178,27 @@ npm run lint
 
 These tests use the whole user interface like a person does. Mock Service Worker answers its requests, so they need neither Docker nor the API. The linter also checks types, React rules and accessibility.
 
-GitHub runs all of this on every push to `main` and on pull requests.
+### The MCP server
+
+These run against the API and Keycloak on your computer, so start both first:
+
+```bash
+cd mcp-tests
+npm install
+npm run conformance
+npm run evals
+```
+
+- `conformance` runs the official tests of the MCP specification. [`expected-failures.yml`](mcp-tests/conformance/expected-failures.yml) lists the ones that cannot pass here, and why. The last line of the output gives the result.
+- `evals` asks a small Claude model [questions](mcp-tests/evals/questions.js) and checks which tools it uses and what it answers. It needs Claude Code with your own login, and costs a few cents. It places the sample order `EVAL-1`.
+
+GitHub runs the Java and user interface tests on every push to `main` and on pull requests.
 
 ## Limitations
 
 - **The setup here is for local use only**, because its passwords are public. To deploy it, use HTTPS and your own identity provider, leave out the `local` profile, and set `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_ISSUER_URI` and `KAFKA_BOOTSTRAP_SERVERS` (`host:port`). Access tokens need `stock-reservation-api` as their audience.
 - Use a Kafka cluster that keeps several copies of every topic by default (`default.replication.factor=3` and `min.insync.replicas=2`). With one copy, a broken disk can lose events that were already marked as sent. The service creates its two topics itself. If it is not allowed to, create both with at least three partitions first.
 - There is no limit on how much one user can reserve.
+- With several copies of the service, set `SPRING_AI_MCP_SERVER_MODERN_REQUESTSTATESECRET` to the same secret text of at least 32 characters everywhere. Otherwise a copy does not accept the answer to a question from another copy.
 - Stop all copies of an older version before you start a new one. An old copy does not know the new steps.
 - A worker cannot report that a product is missing from the shelf. The whole order has to be there.
