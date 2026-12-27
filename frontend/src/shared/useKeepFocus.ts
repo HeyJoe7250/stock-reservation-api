@@ -14,23 +14,27 @@ document.addEventListener('pointerdown', ({ target }) => {
 
 /**
  * Keeps the keyboard focus in this part of the page when the focused button or field disappears.
- * It goes to the row of the next one, or else to the part itself. Never to a button, because someone who is
- * just pressing Enter would press the wrong one.
+ * It goes to its own row, or to the row of the next one, or else to the part itself. Never to a button, because
+ * someone who is just pressing Enter would press the wrong one.
  */
 export function useKeepFocus<Part extends HTMLElement>() {
   const part = useRef<Part>(null);
-  const places = useRef<Element[]>([]);
+  const places = useRef<{ place: Element; row: HTMLElement }[]>([]);
 
   // After every change, because anything can make a button disappear.
   useLayoutEffect(() => {
     const before = places.current;
-    places.current = [...part.current!.querySelectorAll(`button, input, ${ROW}`)];
-    const position = before.findIndex((place) => place === lastFocused);
+    places.current = [...part.current!.querySelectorAll(`button, input, ${ROW}`)].map((place) => ({
+      place,
+      row: place.closest<HTMLElement>(ROW)!,
+    }));
+    const position = before.findIndex(({ place }) => place === lastFocused);
     if (position < 0 || lastFocused!.isConnected || document.activeElement !== document.body) return;
 
-    const next = before.slice(position).find((place) => place.isConnected);
-    const place = next ?? places.current.at(-1) ?? part.current!;
-    place.closest<HTMLElement>(ROW)!.focus({ preventScroll: true });
+    const near = before.slice(position).find(({ row }) => row.isConnected) ?? places.current.at(-1);
+    // Nothing is left here, for example after the last question: then what is around it.
+    const around = part.current!.hasChildNodes() ? part.current : part.current!.parentElement!.closest<HTMLElement>(ROW);
+    (near?.row ?? around)?.focus({ preventScroll: true });
   });
 
   return { ref: part, tabIndex: -1 };

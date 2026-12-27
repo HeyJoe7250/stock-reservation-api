@@ -1,0 +1,6 @@
+.card { padding: 18px; border: 1px solid var(--line); border-radius: 18px; }
+.top { min-height: 72px; display: flex; align-items: center; gap: 14px; }
+.about { flex: 1; min-width: 0; }
+.about h3 { font-size: 16px; overflow-wrap: anywhere; }
+.foot { margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); }
+.problem { margin-top: 10px; color: var(--error); }

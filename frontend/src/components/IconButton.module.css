@@ -1,0 +1,6 @@
+.button { width: 34px; display: grid; place-items: center; }
+.button:hover { background: var(--surface); }
+
+@media (max-width: 919px) {
+  .button { width: 40px; }
+}

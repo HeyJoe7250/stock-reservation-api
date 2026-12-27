@@ -1,0 +1,9 @@
+.face { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 50%; font-size: 12px; font-weight: 700; }
+.big { width: 36px; height: 36px; font-size: 14px; }
+
+.violet { background: var(--violet-tint); color: var(--violet); }
+.blue { background: var(--tint); color: var(--accent); }
+.amber { background: var(--amber-tint); color: var(--amber); }
+.pink { background: var(--pink-tint); color: var(--pink); }
+.green { background: var(--green-tint); color: var(--green); }
+.system { background: var(--tile); color: var(--muted); }

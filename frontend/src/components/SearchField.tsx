@@ -1,4 +1,5 @@
 import type { Ref } from 'react';
+import { Icon } from './Icon';
 import styles from './SearchField.module.css';
 
 type Props = {
@@ -12,10 +13,7 @@ type Props = {
 export function SearchField({ label, onChange, ...rest }: Props) {
   return (
     <div className={styles.search}>
-      <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-        <circle cx="7" cy="7" r="4.75" />
-        <path d="m10.5 10.5 3.5 3.5" />
-      </svg>
+      <Icon name="search" size={18} className={styles.icon} />
       <input
         type="search"
         name="search"

@@ -1,37 +1,21 @@
-/* Both parts of the sheet use the same row height, so their lines meet. */
-.compact { --row: 60px; }
-.roomy { --row: 88px; --bar-height: 14px; }
+.app { height: 100dvh; padding: 10px 10px 10px 0; display: grid; grid-template: 'menu page' minmax(0, 1fr) 'person page' auto / var(--menu) minmax(0, 1fr); }
+.app > main { grid-area: page; }
+.skip { position: fixed; z-index: 9; top: 8px; left: 8px; padding: 8px 12px; border-radius: 10px; background: var(--ink); color: var(--surface); font-weight: 600; }
+.skip:not(:focus) { clip-path: inset(50%); }
+.menu { grid-area: menu; padding: 14px 14px 4px; overflow: auto; scrollbar-width: none; }
+.brand { margin-bottom: 26px; padding: 0 8px; }
+.person { grid-area: person; padding: 16px 18px 8px 22px; }
 
-.top, .sheet { width: 100%; max-width: 1344px; margin: 0 auto; }
-.top { height: 88px; padding: 0 56px; display: flex; align-items: center; gap: 8px; }
-.top h1 { margin-right: auto; font-size: 22px; letter-spacing: -0.005em; }
-.top button:last-child { margin-right: -8px; }
-.username { color: var(--muted); text-transform: capitalize; }
-
-.sheet { --corner: 10px; padding: 0 32px 32px; display: grid; grid-template-columns: minmax(0, 1fr) var(--side); }
-.withNotice { --corner: 0px; }
-.notice { grid-column: 1 / -1; border: 1px solid var(--line); border-bottom: 0; border-radius: 10px 10px 0 0; background: var(--error-tint); }
-.main, .side { border: 1px solid var(--line); background: var(--surface); }
-.main { border-radius: var(--corner) 0 0 10px; }
-.side { border-left: 0; border-radius: 0 var(--corner) 10px 0; }
-
-@media (min-width: 1600px) {
-  .roomy { --row: 100px; }
-  .top, .sheet { max-width: 1504px; }
-  .top { height: 104px; padding: 0 60px; }
-}
-
-/* The side part is now a panel that opens from the bottom. */
-@media (max-width: 1239px) {
-  .sheet { display: block; padding-bottom: 88px; }
-  .main { border-radius: var(--corner) var(--corner) 10px 10px; }
-  .side { border: 0; background: none; }
+@media (max-width: 1279px) {
+  .menu { padding-inline: 8px; }
+  .brand { padding: 0; display: grid; justify-content: center; }
+  .person { padding: 16px 8px 4px; }
 }
 
 @media (max-width: 919px) {
-  .roomy { --row: 72px; --bar-height: 12px; }
-  .top { height: 60px; padding: 0 16px; }
-  .top h1 { font-size: 18px; }
-  .sheet { padding-inline: 0; }
-  .main, .notice { border-inline: 0; border-radius: 0; }
+  .app { height: auto; padding: 0 0 calc(var(--menu) + env(safe-area-inset-bottom)); display: block; }
+  .menu { position: fixed; z-index: 5; inset: auto 0 0; height: calc(var(--menu) + env(safe-area-inset-bottom)); padding: 6px 8px; overflow: visible; border-top: 1px solid var(--line); background: var(--surface); }
+  .brand { display: none; }
+  /* In the corner. The title of the page goes around it. */
+  .person { float: right; padding: 12px 8px 0 12px; }
 }

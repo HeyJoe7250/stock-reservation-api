@@ -1,7 +1,7 @@
 import { act, cleanup, render } from '@testing-library/react';
 import { expect, vi } from 'vitest';
-import { applySavedTheme } from '../shared/theme';
-import { button, test } from '../test/app';
+import { applySavedTheme } from '@/shared/theme';
+import { button, test } from '@/test/app';
 import { ThemeButton } from './ThemeButton';
 
 test('switches to dark mode and remembers it for the next visit', async ({ press }) => {

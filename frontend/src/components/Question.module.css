@@ -1,0 +1,4 @@
+.question { padding: 14px; border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.text { margin: 6px 0 14px; color: var(--muted); }
+.buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.buttons button { padding: 0 8px; }

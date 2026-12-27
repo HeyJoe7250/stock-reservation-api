@@ -25,20 +25,24 @@ class PickingController {
 	}
 
 	@GetMapping
-	PageResponse<TaskResponse> list(@RequestParam(defaultValue = "PENDING") TaskStatus status,
+	PageResponse<TaskResponse> list(JwtAuthenticationToken caller,
+			@RequestParam(defaultValue = "PENDING") TaskStatus status,
 			@RequestParam(defaultValue = "0") @Min(0) @Max(1_000_000) int page,
 			@RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-		return PageResponse.from(this.picking.list(status, page, size), TaskResponse::from);
+		Actor reader = Actor.from(caller);
+		return PageResponse.from(this.picking.list(status, page, size), (task) -> TaskResponse.from(task, reader));
 	}
 
 	@PostMapping("/{id}/start")
 	TaskResponse start(JwtAuthenticationToken caller, @PathVariable UUID id) {
-		return TaskResponse.from(this.picking.start(id, Actor.from(caller)));
+		Actor worker = Actor.from(caller);
+		return TaskResponse.from(this.picking.start(id, worker), worker);
 	}
 
 	@PostMapping("/{id}/complete")
 	TaskResponse complete(JwtAuthenticationToken caller, @PathVariable UUID id) {
-		return TaskResponse.from(this.picking.complete(id, Actor.from(caller)));
+		Actor actor = Actor.from(caller);
+		return TaskResponse.from(this.picking.complete(id, actor), actor);
 	}
 
 }

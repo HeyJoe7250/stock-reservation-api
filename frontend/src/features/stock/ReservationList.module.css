@@ -1,0 +1,6 @@
+.list { border-radius: 18px; }
+.list ul { padding: 24px var(--edge) 40px; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; --ghost-height: 147px; --ghost-gap: 0; }
+
+@media (max-width: 919px) {
+  .list ul { padding-block: 20px 28px; grid-template-columns: minmax(0, 1fr); }
+}

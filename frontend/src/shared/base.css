@@ -1,69 +1,98 @@
 /*
  * The colours, sizes and basic text styles that everything uses.
- * One accent: it only means "the main action" or "this is yours". Everything else is neutral.
  *
  * Every colour is light-dark(light, dark). The computer decides which one, unless you choose with ThemeButton.
  *
  * Screen widths used in all CSS files:
  *   1600 and up     more room
- *   1239 and below  your reservations open from the bottom
- *   919 and below   phone and small tablet, each product becomes a block
+ *   1280 and up     the whole menu, and the side part beside the list
+ *   920 to 1279     a narrow menu with icons, and the side part opens on top of the list
+ *   919 and below   phone: the menu is a bar at the bottom
  */
 :root {
   color-scheme: light dark;
-  --page: light-dark(#f3f4f6, #0f1318);
-  --surface: light-dark(#fff, #181d25);
-  --hover: light-dark(#f8f9fa, #1d232c);
-  --line: light-dark(#e4e7eb, #2a313c);
-  --control: light-dark(#858e9b, #717c8c);
-  --control-soft: light-dark(#c5cbd4, #414b59);
-  --ink: light-dark(#141a24, #e8ebf0);
-  --muted: light-dark(#586170, #a0a9b6);
-  --accent: light-dark(#1f3fc4, #8299ff);
-  --action: light-dark(#1f3fc4, #3b57d9);
-  --action-hover: light-dark(#17309a, #4b67ea);
-  --accent-light: light-dark(#b9c5f3, #33427e);
-  --accent-tint: light-dark(#e9edfc, #222c4c);
-  --available: light-dark(#8691a2, #5d6878);
-  --taken: light-dark(#e6e9ed, #2c333e);
-  --disabled: light-dark(#b4bbc6, #4d5766);
-  --low: light-dark(#8a5300, #e2a54a);
-  --error: light-dark(#b3261e, #ff9389);
-  --error-tint: light-dark(#fdf2f1, #33201f);
+  /* The menu is on the canvas, the page is a white sheet on top of it. */
+  --canvas: light-dark(#e9edf6, #0a0e1f);
+  --surface: light-dark(#fff, #151a30);
+  --tile: light-dark(#eef1f8, #232a45);
+  --raised: light-dark(#fff, #3a4470);
+  --hover: light-dark(#f5f7fc, #1b213b);
+  --line: light-dark(#e1e6f0, #283051);
+  --control: light-dark(#c3cbdc, #48527a);
+  --badge: light-dark(#d8deec, #232a45);
+  --ink: light-dark(#121830, #edf0fa);
+  --muted: light-dark(#59627b, #a3adc9);
+  --focus: light-dark(#121830, #fff);
+  --shadow: 0 1px 2px light-dark(#1218301f, #0000003d);
+  --backdrop: #0b0e1a99;
 
-  --edge: 24px;
-  --side: 372px;
-  --control-height: 36px;
+  /* Blue is the main action, or what is yours. */
+  --accent: light-dark(#2546d8, #93a7ff);
+  --tint: light-dark(#e8edff, #222c5a);
+  --action: light-dark(#2546d8, #4562ef);
+  --action-hover: light-dark(#1a35b0, #5874ff);
+  --on-action: #fff;
+
+  /* The units in a stock bar. */
+  --free: light-dark(#8f9ab5, #67739a);
+  --picked: light-dark(#8092e8, #5a69ac);
+  --empty: light-dark(#dfe4ef, #2d3557);
+
+  --error: light-dark(#a3261d, #ff9f96);
+  --error-tint: light-dark(#fde9e7, #40201f);
+  --danger: light-dark(#b92c22, #c23f35);
+  --danger-hover: light-dark(#98211a, #d14e43);
+
+  /* For steps and people. Each one is a text colour with a pale colour behind it. */
+  --grey: light-dark(#414b66, #bdc7e3);
+  --grey-tint: light-dark(#e6eaf3, #2a3252);
+  --amber: light-dark(#7a4a00, #f0bd62);
+  --amber-tint: light-dark(#fff0d1, #3d3016);
+  --amber-line: light-dark(#e09422, #f0bd62);
+  --violet: light-dark(#5a36b8, #c3adff);
+  --violet-tint: light-dark(#eee7ff, #2f2657);
+  --sky: light-dark(#0b5a80, #83cdf1);
+  --sky-tint: light-dark(#dcf0fb, #12364c);
+  --green: light-dark(#0f6540, #78d9ab);
+  --green-tint: light-dark(#daf4e6, #143c2d);
+  --pink: light-dark(#9c1f52, #ff9fc1);
+  --pink-tint: light-dark(#ffe0ea, #4b2033);
+
+  --menu: 248px;
+  --side: 344px;
+  --edge: 28px;
+  --control-height: 38px;
   --small: 13px;
   color: var(--ink);
-  background: var(--page);
+  background: var(--canvas);
   font: 15px/1.4 'Archivo Variable', 'Segoe UI', system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
+  -webkit-text-size-adjust: 100%;
 }
 
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
 
 @media (min-width: 1600px) {
-  :root { --edge: 28px; --side: 400px; --control-height: 40px; --small: 14px; font-size: 16px; }
+  :root { --menu: 272px; --side: 392px; --edge: 36px; --control-height: 42px; --small: 14px; font-size: 16px; }
 }
 
-@media (max-width: 1359px) {
-  :root { --side: 328px; }
+@media (max-width: 1279px) {
+  :root { --menu: 92px; }
 }
 
 @media (max-width: 919px) {
-  :root { --edge: 16px; --control-height: 44px; --small: 14px; font-size: 16px; }
+  :root { --menu: 72px; --edge: 16px; --control-height: 44px; --small: 14px; background: var(--surface); font-size: 16px; }
 }
 
 * { box-sizing: border-box; }
-body, h1, h2, h3, p, ul { margin: 0; }
-ul { padding: 0; list-style: none; }
-h1, h2, h3 { font-size: inherit; font-weight: 600; }
+body, h1, h2, h3, h4, p, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+h1, h2, h3, h4 { font-size: inherit; font-weight: 600; }
 button, input { font: inherit; color: inherit; }
+a { color: inherit; text-decoration: none; }
 :focus { outline: none; }
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-[tabindex='-1']:focus-visible { outline: none; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .muted { color: var(--muted); }
 .small { font-size: var(--small); }

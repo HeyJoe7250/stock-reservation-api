@@ -1,0 +1,22 @@
+/* Cards outside the screen are not drawn until you scroll to them. */
+.card { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 16px; content-visibility: auto; contain-intrinsic-height: auto 178px; }
+.card h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.facts { height: 24px; margin-top: 2px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tags { display: flex; gap: 5px; }
+.tags span { height: 22px; padding: 0 8px; display: flex; align-items: center; border-radius: 11px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.tags .low { background: var(--amber-tint); color: var(--amber); }
+.tags .yours { background: var(--tint); color: var(--accent); }
+.count { margin: 14px 0 7px; color: var(--muted); font-size: var(--small); }
+.count strong { color: var(--ink); font-weight: 600; }
+
+.order { margin-top: 12px; border-radius: 10px; }
+.gone, .got { height: var(--control-height); display: flex; align-items: center; color: var(--muted); font-weight: 500; }
+.got { color: var(--accent); font-weight: 600; }
+
+/* Always on the page, so screen readers notice a new message. It takes no room while it is empty. */
+.problem { color: var(--error); font-size: var(--small); }
+.problem:not(:empty) { margin-top: 6px; }
+
+@media (max-width: 919px) {
+  .card { contain-intrinsic-height: auto 188px; }
+}

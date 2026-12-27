@@ -1,13 +1,14 @@
 import { useCallback, useDeferredValue, useRef, useState } from 'react';
-import { Button } from '../../components/Button';
-import { ColumnHeads } from '../../components/ColumnHeads';
-import { GhostRows } from '../../components/GhostRows';
-import { SearchField } from '../../components/SearchField';
-import { StockLegend } from '../../components/StockBar';
-import type { Session } from '../auth/api';
+import { Button } from '@/components/Button';
+import { EmptyState } from '@/components/EmptyState';
+import { GhostRows } from '@/components/GhostRows';
+import { SearchField } from '@/components/SearchField';
+import { StockLegend } from '@/components/StockBar';
+import { Switch } from '@/components/Switch';
+import type { Session } from '@/features/auth/api';
 import type { Stock } from './api';
 import styles from './ProductList.module.css';
-import { ProductRow } from './ProductRow';
+import { ProductCard } from './ProductCard';
 import { findProducts, isLow, yourUnits } from './stock';
 
 type Props = {
@@ -47,37 +48,33 @@ export function ProductList({ session, stock, isDown, onReserved }: Props) {
   }
 
   return (
-    <div className={styles.products}>
+    <>
       <h2 className="sr-only">Products</h2>
-      <div className={styles.head}>
-        <div className={styles.tools}>
-          <SearchField
-            ref={searchField}
-            label="Search products"
-            placeholder="Name or SKU"
-            value={search}
-            onChange={(text) => changeFilters({ search: text })}
-          />
-          <Button
-            look="secondary"
-            aria-pressed={lowOnly}
-            onClick={() => changeFilters({ lowOnly: !lowOnly })}
-          >
-            Low stock <span className={styles.lowCount}>{stock?.products.filter(isLow).length}</span>
-          </Button>
-        </div>
-        <ColumnHeads className={styles.columns}>
-          <span>Product</span>
-          <span>Available</span>
-          <span>Total</span>
-          <StockLegend />
-        </ColumnHeads>
+      <div className={styles.tools}>
+        <SearchField
+          ref={searchField}
+          label="Search products"
+          placeholder="Search name or SKU"
+          value={search}
+          onChange={(text) => changeFilters({ search: text })}
+        />
+        <Switch
+          label="Show"
+          toggleOnPhone
+          options={[
+            { name: 'all', text: 'All' },
+            { name: 'low', text: 'Low stock', count: stock?.products.filter(isLow).length },
+          ]}
+          chosen={lowOnly ? 'low' : 'all'}
+          onChoose={(name) => changeFilters({ lowOnly: name === 'low' && !lowOnly })}
+        />
+        <div className={styles.legend}><StockLegend /></div>
       </div>
 
-      <ul aria-label="Products">
-        {!stock && <GhostRows count={3} />}
+      <ul aria-label="Products" className={styles.products}>
+        {!stock && <GhostRows count={8} />}
         {shown.map((product) => (
-          <ProductRow
+          <ProductCard
             key={product.sku}
             session={session}
             product={product}
@@ -91,15 +88,17 @@ export function ProductList({ session, stock, isDown, onReserved }: Props) {
       </ul>
 
       {stock && shown.length === 0 && (
-        <div className={styles.noMatch}>
-          <p>
-            {search.trim()
+        <EmptyState
+          icon="stock"
+          text={
+            search.trim()
               ? `No ${lowOnly ? 'low stock ' : ''}product matches “${search.trim()}”.`
-              : 'No product is low on stock.'}
-          </p>
+              : 'No product is low on stock.'
+          }
+        >
           <Button look="secondary" onClick={showAll}>Show all products</Button>
-        </div>
+        </EmptyState>
       )}
-    </div>
+    </>
   );
 }

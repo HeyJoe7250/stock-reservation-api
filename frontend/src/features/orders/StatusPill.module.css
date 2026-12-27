@@ -1,0 +1,1 @@
+.pill { width: fit-content; height: 26px; padding: 0 10px 0 8px; display: flex; align-items: center; gap: 6px; border-radius: 13px; background: var(--look); color: var(--text); font-size: 13px; font-weight: 600; white-space: nowrap; }

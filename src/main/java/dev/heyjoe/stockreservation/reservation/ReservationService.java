@@ -161,13 +161,7 @@ public class ReservationService {
 				ReservationStatus.ACTIVE);
 	}
 
-	/** The products of an order, sorted by SKU, whatever their status. */
-	@Transactional(readOnly = true)
-	public List<Reservation> listForOrder(UUID orderId) {
-		return listForOrders(List.of(orderId)).get(orderId);
-	}
-
-	/** All orders at once, so a long list of orders needs only one query. */
+	/** The products of these orders, sorted by SKU, whatever their status. */
 	@Transactional(readOnly = true)
 	public Map<UUID, List<Reservation>> listForOrders(Collection<UUID> orderIds) {
 		return this.reservations.findByOrderIdInOrderBySku(orderIds)

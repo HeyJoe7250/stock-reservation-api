@@ -13,6 +13,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
@@ -49,8 +50,10 @@ class WarehouseTest extends IntegrationTest {
 			.isOk()
 			.expectBody()
 			.json("""
-					{"page":0,"totalPages":1,"totalItems":1,"items":[{"id":"%s","orderId":"%s","status":"PENDING",
-					 "items":[{"sku":"LAST-ONE","quantity":1},{"sku":"SKU-001","quantity":2}]}]}
+					{"page":0,"totalPages":1,"totalItems":1,"items":[{"id":"%s","orderId":"%s","externalOrderId":"A-1",
+					 "status":"PENDING","isMine":false,
+					 "items":[{"sku":"LAST-ONE","name":"Product LAST-ONE","quantity":1},
+					  {"sku":"SKU-001","name":"Product SKU-001","quantity":2}]}]}
 					""".formatted(task, order))
 			.jsonPath("$.items[0].worker")
 			.doesNotExist();
@@ -58,7 +61,7 @@ class WarehouseTest extends IntegrationTest {
 		post(this.wendy, "/picking/tasks/{id}/start", task).expectStatus()
 			.isOk()
 			.expectBody()
-			.json("{\"status\":\"IN_PROGRESS\",\"worker\":\"wendy\"}");
+			.json("{\"status\":\"IN_PROGRESS\",\"worker\":\"wendy\",\"isMine\":true}");
 		post(this.wendy, "/picking/tasks/{id}/complete", task).expectStatus()
 			.isOk()
 			.expectBody()
@@ -199,7 +202,7 @@ class WarehouseTest extends IntegrationTest {
 
 		PageOfOrders second = orders(this.wendy, "?status=RESERVED&size=3&page=1");
 		assertThat(second.items()).extracting(OrderResponse::externalOrderId).containsExactly("A-5");
-		assertThat(second.items().getFirst().items()).containsExactly(new ItemResponse("SKU-001", 1));
+		assertThat(second.items().getFirst().items()).containsExactly(new ItemResponse("SKU-001", "Product SKU-001", 1));
 		assertThat(second.totalPages()).isEqualTo(2);
 		assertThat(second.totalItems()).isEqualTo(4);
 		assertThat(orders(this.wendy, "").items()).extracting(OrderResponse::externalOrderId)
@@ -207,6 +210,32 @@ class WarehouseTest extends IntegrationTest {
 		assertThat(tasks("PENDING&size=2").items()).extracting(TaskResponse::orderId)
 			.containsExactlyElementsOf(
 					orders(this.wendy, "?status=RESERVED&size=2").items().stream().map(OrderResponse::id).toList());
+	}
+
+	@Test
+	void newestOrdersCanComeFirst() {
+		for (int i = 1; i <= 3; i++) {
+			placed("A-" + i, "SKU-001:1");
+		}
+
+		assertThat(orders(this.wendy, "?newestFirst=true&size=2").items()).extracting(OrderResponse::externalOrderId)
+			.containsExactly("A-3", "A-2");
+		assertThat(orders(this.orderSystem, "?newestFirst=true&size=2&page=1").items())
+			.extracting(OrderResponse::externalOrderId)
+			.containsExactly("A-1");
+	}
+
+	/** Two people can have the same name, so the name of the worker is not enough. */
+	@Test
+	void taskIsOnlyMineForTheWorkerWhoStartedIt() {
+		post(this.wendy, "/picking/tasks/{id}/start", taskOf(placed("A-1", "SKU-001:1"))).expectStatus().isOk();
+		RestTestClient otherWendy = this.anonymous.mutate()
+			.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + TestIssuer.token("other-id",
+					(claims) -> claims.claim("roles", List.of(Roles.WORKER)).claim("preferred_username", "wendy")))
+			.build();
+
+		assertThat(tasks(this.wendy, "IN_PROGRESS").items()).extracting(TaskResponse::isMine).containsExactly(true);
+		assertThat(tasks(otherWendy, "IN_PROGRESS").items()).extracting(TaskResponse::isMine).containsExactly(false);
 	}
 
 	@Test
@@ -332,7 +361,11 @@ class WarehouseTest extends IntegrationTest {
 	}
 
 	private PageOfTasks tasks(String status) {
-		return this.wendy.get()
+		return tasks(this.wendy, status);
+	}
+
+	private static PageOfTasks tasks(RestTestClient client, String status) {
+		return client.get()
 			.uri("/picking/tasks?status=" + status)
 			.exchange()
 			.expectStatus()

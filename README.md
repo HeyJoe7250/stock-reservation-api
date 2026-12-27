@@ -27,9 +27,21 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5180 and log in with the account that is already filled in.
+Open http://localhost:5180 and log in. What you see depends on who you are:
 
-If a sample login does not work, or the page says that the login server is not answering while Keycloak is running, your Keycloak was created with older settings. Start over with fresh data as described above.
+| Login | Pages |
+|---|---|
+| `alice` / `alice` | **Stock**: all products. **Reservations**: what is yours, and until when |
+| `wendy` / `wendy` | **Pick**, **Pack** and **Ship**: the orders that wait for each step |
+| `sam` / `sam` | The same, and **Orders**: every order with its history, and a button to cancel it |
+
+The first start with the `local` profile adds 14 sample orders, some in every step.
+
+If a sample login does not work, or the page says that the login server is not answering while Keycloak is running, your Keycloak was created with older settings. Create it again. Your stock and orders stay:
+
+```bash
+docker compose up -d --force-recreate --wait keycloak
+```
 
 ## Try the API
 
@@ -71,7 +83,7 @@ Log in as `alice` / `alice` and ask something like "Reserve two wireless mice fo
 | `GET /reservations/{id}` | One of your reservations |
 | `DELETE /reservations/{id}` | 204; releasing twice, or after it expired, is safe |
 | `POST /fulfillment/orders` with `{"externalOrderId":"A-1","items":[{"sku":"SKU-001","quantity":2}]}` | 201, 200 if the same order was sent before, or 409 if a product is short |
-| `GET /fulfillment/orders?status=PICKED` | Orders, oldest first, in pages. Leave out `status` to get all of them |
+| `GET /fulfillment/orders?status=PICKED` | Orders, oldest first, in pages. Leave out `status` to get all of them, and add `newestFirst=true` to turn the order around |
 | `GET /fulfillment/orders/{id}` | One order, with its products and history |
 | `POST /fulfillment/orders/{id}/cancel` | Gives all stock back, as long as nobody started picking |
 | `GET /picking/tasks?status=PENDING` | Picking tasks, oldest first, in pages |

@@ -2,7 +2,7 @@ import type { ComponentProps, MouseEvent } from 'react';
 import styles from './Button.module.css';
 
 type Props = ComponentProps<'button'> & {
-  look?: 'primary' | 'secondary' | 'plain';
+  look?: 'primary' | 'soft' | 'secondary' | 'plain' | 'danger' | 'warning';
   /** Ignores clicks until the server has answered. Unlike `disabled`, the button keeps the keyboard focus. */
   waiting?: boolean;
 };

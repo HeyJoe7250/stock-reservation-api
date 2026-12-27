@@ -1,0 +1,4 @@
+.ending { margin-top: 18px; border-radius: 10px; }
+.ending:empty { margin: 0; }
+.ending > button { width: 100%; }
+.problem { color: var(--error); }

@@ -1,0 +1,6 @@
+.notice { margin: 20px var(--edge) 0; padding: 12px 12px 12px 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-radius: 14px; background: var(--error-tint); }
+.notice strong { color: var(--error); }
+
+@media (max-width: 919px) {
+  .notice { padding: 14px; flex-direction: column; align-items: stretch; }
+}

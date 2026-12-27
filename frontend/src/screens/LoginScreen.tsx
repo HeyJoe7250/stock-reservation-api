@@ -1,6 +1,6 @@
-import type { Session } from '../features/auth/api';
-import { LoginForm } from '../features/auth/LoginForm';
-import { CenteredLayout } from '../layouts/CenteredLayout';
+import type { Session } from '@/features/auth/api';
+import { LoginForm } from '@/features/auth/LoginForm';
+import { CenteredLayout } from '@/layouts/CenteredLayout';
 
 type Props = { notice: string; onLogIn: (session: Session) => void };
 

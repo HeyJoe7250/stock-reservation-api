@@ -1,0 +1,12 @@
+.row { position: relative; padding: 0 12px; display: grid; align-items: center; border-radius: 12px; }
+.row + .row::before { content: ''; position: absolute; top: 0; left: 12px; right: 12px; height: 1px; background: var(--line); }
+.row:hover { background: var(--hover); }
+.row:has([aria-current]) { background: var(--tint); }
+.row:has([aria-current])::before, .row:has([aria-current]) + .row::before { opacity: 0; }
+
+/* On a phone the details cover the list, so no row looks open. */
+@media (max-width: 919px) {
+  .row { padding: 12px 0; }
+  .row + .row::before { left: 0; right: 0; }
+  .row:hover, .row:has([aria-current]) { background: none; }
+}

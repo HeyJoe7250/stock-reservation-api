@@ -1,34 +1,28 @@
 import type { ReactNode } from 'react';
-import { Button } from '../components/Button';
-import { ThemeButton } from '../components/ThemeButton';
+import { Brand } from '@/components/Brand';
+import { useMedia, WIDE } from '@/shared/useMedia';
 import styles from './AppLayout.module.css';
 
 type Props = {
-  username: string;
-  onLogOut: () => void;
-  /** Higher rows, for a page with only a few of them. */
-  roomy?: boolean;
-  /** A problem that affects the whole page. */
-  notice?: ReactNode;
-  side: ReactNode;
+  menu: ReactNode;
+  /** Who is logged in. */
+  person: ReactNode;
+  /** A PageLayout. */
   children: ReactNode;
 };
 
-/** The frame of every page after logging in: one white sheet with a main part and a side part. */
-export function AppLayout({ username, onLogOut, roomy = false, notice, side, children }: Props) {
+/** The frame of every page after logging in. It stays while the page inside it changes. */
+export function AppLayout({ menu, person, children }: Props) {
+  const isWide = useMedia(WIDE);
   return (
-    <div className={roomy ? styles.roomy : styles.compact}>
-      <header className={styles.top}>
-        <h1>Stock Reservation</h1>
-        <span className={styles.username}>{username}</span>
-        <ThemeButton />
-        <Button look="plain" onClick={onLogOut}>Log out</Button>
-      </header>
-      <div className={`${styles.sheet} ${notice ? styles.withNotice : ''}`}>
-        {notice && <div className={styles.notice}>{notice}</div>}
-        <main className={styles.main}>{children}</main>
-        <div className={styles.side}>{side}</div>
+    <div className={styles.app}>
+      <a href="#main" className={styles.skip}>Skip the menu</a>
+      <div className={styles.menu}>
+        <p className={styles.brand}><Brand iconOnly={!isWide} /></p>
+        {menu}
       </div>
+      <div className={styles.person}>{person}</div>
+      {children}
     </div>
   );
 }

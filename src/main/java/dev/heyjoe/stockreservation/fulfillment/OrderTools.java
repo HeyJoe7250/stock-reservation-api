@@ -43,7 +43,7 @@ class OrderTools {
 			Actor reader = Actor.from(Caller.current());
 			String number = StringUtils.hasText(externalOrderId) ? externalOrderId.strip() : null;
 			return PageResponse.from(
-					this.fulfillment.list(status, number, range.page(), range.size(), reader),
+					this.fulfillment.list(status, number, false, range.page(), range.size(), reader),
 					(order) -> OrderResponse.from(order, reader));
 		});
 	}
@@ -77,8 +77,9 @@ class OrderTools {
 			@McpToolParam(required = false, description = PageRange.SIZE) Integer size) {
 		return ToolAnswer.of(() -> {
 			PageRange range = PageRange.of(page, size);
+			Actor reader = Actor.from(Caller.current());
 			return PageResponse.from(this.picking.list((status != null) ? status : TaskStatus.PENDING, range.page(),
-					range.size()), TaskResponse::from);
+					range.size()), (task) -> TaskResponse.from(task, reader));
 		});
 	}
 

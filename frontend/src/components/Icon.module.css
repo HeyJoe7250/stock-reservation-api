@@ -1,0 +1,7 @@
+/* The file is the shape and the text is the colour. */
+.icon { flex: none; display: block; background: currentColor; mask: center / contain no-repeat; }
+
+/* With the high contrast colours of Windows, a background would disappear. */
+@media (forced-colors: active) {
+  .icon { background: CanvasText; forced-color-adjust: none; }
+}

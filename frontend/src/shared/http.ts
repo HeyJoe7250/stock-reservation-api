@@ -8,6 +8,8 @@ export class ApiError extends Error {
 export const isUnanswered = (error: unknown) =>
   !(error instanceof ApiError && error.status < 500);
 
+export const isConflict = (error: unknown) => error instanceof ApiError && error.status === 409;
+
 export async function request(path: string, init?: RequestInit): Promise<Response> {
   const response = await fetch(path, init);
   if (!response.ok) {

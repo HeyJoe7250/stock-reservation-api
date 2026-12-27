@@ -1,0 +1,6 @@
+.tools { min-height: 44px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+@media (max-width: 919px) {
+  /* Above the menu, so it is there wherever you are in the list. */
+  .new { position: fixed; z-index: 3; inset: auto 0 calc(var(--menu) + 14px + env(safe-area-inset-bottom)); width: max-content; margin: 0 auto; }
+}

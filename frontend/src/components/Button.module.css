@@ -1,17 +1,26 @@
-.button { height: var(--control-height); padding: 0 12px; border: 1px solid transparent; border-radius: 6px; background: none; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.button { height: var(--control-height); padding: 0 16px; border: 0; border-radius: 10px; background: none; font-weight: 600; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
 .button:is(:disabled, .waiting) { cursor: default; }
 
-.primary { background: var(--action); color: #fff; }
+.primary { background: var(--action); color: var(--on-action); }
 .primary:hover, .primary.waiting { background: var(--action-hover); }
-.primary:disabled { background: var(--taken); color: var(--muted); }
-.primary.waiting::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 8px; border: 2px solid; border-right-color: transparent; border-radius: 50%; vertical-align: -1px; animation: turn 0.8s linear infinite; }
+.primary:disabled, .soft:disabled { background: var(--tile); color: var(--muted); }
+.waiting:is(.primary, .danger)::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 8px; border: 2px solid; border-right-color: transparent; border-radius: 50%; vertical-align: -1px; animation: turn 0.8s linear infinite; }
 @keyframes turn { to { rotate: 1turn; } }
 
-.secondary { border-color: var(--control-soft); background: var(--surface); }
-.secondary:not(:disabled):hover { border-color: var(--control); background: var(--hover); }
-.secondary:disabled { border-color: var(--line); color: var(--muted); }
-.secondary.waiting { color: var(--muted); }
-.secondary[aria-pressed='true'], .secondary[aria-pressed='true']:hover { border-color: var(--ink); background: var(--ink); color: var(--surface); }
+/* For a main action that is on the page many times. */
+.soft { background: var(--tint); color: var(--accent); }
+.soft:not(:disabled):hover { background: var(--action); color: var(--on-action); }
+
+.secondary { background: var(--tile); color: var(--ink); }
+.secondary:not(:disabled):hover { background: var(--empty); }
+.secondary:disabled, .secondary.waiting { color: var(--muted); }
+
+.danger { background: var(--danger); color: var(--on-action); }
+.danger:hover { background: var(--danger-hover); }
+
+/* Something went wrong with this button. Pressing it again is safe. */
+.warning { background: var(--error-tint); color: var(--error); }
+.warning:not(:disabled):hover { box-shadow: inset 0 0 0 1px; }
 
 .plain { padding: 0 8px; color: var(--muted); }
 .plain:hover { color: var(--ink); }

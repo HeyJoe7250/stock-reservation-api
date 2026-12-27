@@ -7,8 +7,6 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 import dev.heyjoe.stockreservation.common.NotFoundException;
-import dev.heyjoe.stockreservation.reservation.Reservation;
-import dev.heyjoe.stockreservation.reservation.ReservationService;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -28,15 +26,14 @@ class PickingService {
 
 	private final FulfillmentOrderRepository orders;
 
-	private final ReservationService reservations;
+	private final OrderItems items;
 
 	private final Clock clock;
 
-	PickingService(PickingTaskRepository tasks, FulfillmentOrderRepository orders, ReservationService reservations,
-			Clock clock) {
+	PickingService(PickingTaskRepository tasks, FulfillmentOrderRepository orders, OrderItems items, Clock clock) {
 		this.tasks = tasks;
 		this.orders = orders;
-		this.reservations = reservations;
+		this.items = items;
 		this.clock = clock;
 	}
 
@@ -58,9 +55,9 @@ class PickingService {
 	public Page<TaskDetails> list(TaskStatus status, int page, int size) {
 		Page<PickingTask> found = this.tasks.findByOrderStatusIn(status.orderStatuses(),
 				PageRequest.of(page, size, Sort.by("createdAt", "id")));
-		Map<UUID, List<Reservation>> lines = this.reservations
-			.listForOrders(found.map((task) -> task.getOrder().getId()).getContent());
-		return found.map((task) -> new TaskDetails(task, lines.get(task.getOrder().getId())));
+		Map<UUID, List<ItemResponse>> items = this.items
+			.of(found.map((task) -> task.getOrder().getId()).getContent());
+		return found.map((task) -> new TaskDetails(task, items.get(task.getOrder().getId())));
 	}
 
 	/** Starting your own task again succeeds without changing anything. */
@@ -80,7 +77,7 @@ class PickingService {
 		this.orders.findForUpdate(orderId).orElseThrow(PickingService::unknown);
 		PickingTask task = this.tasks.findById(id).orElseThrow(PickingService::unknown);
 		change.accept(task);
-		return new TaskDetails(task, this.reservations.listForOrder(orderId));
+		return new TaskDetails(task, this.items.of(orderId));
 	}
 
 	private static NotFoundException unknown() {

@@ -12,12 +12,12 @@ import java.util.UUID;
 import java.util.function.Predicate;
 
 import dev.heyjoe.stockreservation.common.NotFoundException;
-import dev.heyjoe.stockreservation.reservation.Reservation;
 import dev.heyjoe.stockreservation.reservation.ReservationService;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Sort.Direction;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,11 +35,15 @@ class FulfillmentService {
 
 	private final ReservationService reservations;
 
+	private final OrderItems items;
+
 	private final Clock clock;
 
-	FulfillmentService(FulfillmentOrderRepository orders, ReservationService reservations, Clock clock) {
+	FulfillmentService(FulfillmentOrderRepository orders, ReservationService reservations, OrderItems items,
+			Clock clock) {
 		this.orders = orders;
 		this.reservations = reservations;
+		this.items = items;
 		this.clock = clock;
 	}
 
@@ -54,7 +58,7 @@ class FulfillmentService {
 				externalOrderId);
 		if (earlier.isPresent()) {
 			OrderDetails details = details(earlier.get());
-			if (!quantities.equals(quantitiesOf(details.lines()))) {
+			if (!quantities.equals(quantitiesOf(details.items()))) {
 				throw new OrderConflictException("This order already exists with different items.");
 			}
 			return new Placed(details, false);
@@ -96,20 +100,20 @@ class FulfillmentService {
 	}
 
 	/**
-	 * Oldest first.
+	 * Sorted by the moment the order came in.
 	 * @param status null for all of them
 	 * @param externalOrderId null for all of them. Two systems can use the same number.
 	 */
 	@Transactional(isolation = Isolation.REPEATABLE_READ, readOnly = true)
-	public Page<OrderDetails> list(OrderStatus status, String externalOrderId, int page, int size,
+	public Page<OrderDetails> list(OrderStatus status, String externalOrderId, boolean newestFirst, int page, int size,
 			Actor actor) {
 		Set<OrderStatus> statuses = (status != null) ? Set.of(status) : EnumSet.allOf(OrderStatus.class);
-		PageRequest request = PageRequest.of(page, size, Sort.by("createdAt", "id"));
+		Direction direction = newestFirst ? Direction.DESC : Direction.ASC;
+		PageRequest request = PageRequest.of(page, size, Sort.by(direction, "createdAt", "id"));
 		String source = actor.worksInWarehouse() ? null : actor.subject();
 		Page<FulfillmentOrder> found = this.orders.find(statuses, source, externalOrderId, request);
-		Map<UUID, List<Reservation>> lines = this.reservations
-			.listForOrders(found.map(FulfillmentOrder::getId).getContent());
-		return found.map((order) -> new OrderDetails(order, lines.get(order.getId())));
+		Map<UUID, List<ItemResponse>> items = this.items.of(found.map(FulfillmentOrder::getId).getContent());
+		return found.map((order) -> new OrderDetails(order, items.get(order.getId())));
 	}
 
 	/** REPEATABLE READ, so the order, its products and its history are from the same moment. */
@@ -120,12 +124,12 @@ class FulfillmentService {
 	}
 
 	private OrderDetails details(FulfillmentOrder order) {
-		return new OrderDetails(order, this.reservations.listForOrder(order.getId()));
+		return new OrderDetails(order, this.items.of(order.getId()));
 	}
 
-	private static SortedMap<String, Integer> quantitiesOf(List<Reservation> lines) {
+	private static SortedMap<String, Integer> quantitiesOf(List<ItemResponse> items) {
 		SortedMap<String, Integer> quantities = new TreeMap<>();
-		lines.forEach((line) -> quantities.put(line.getSku(), line.getQuantity()));
+		items.forEach((item) -> quantities.put(item.sku(), item.quantity()));
 		return quantities;
 	}
 

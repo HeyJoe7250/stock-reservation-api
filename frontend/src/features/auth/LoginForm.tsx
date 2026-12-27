@@ -1,8 +1,8 @@
 import { type FormEvent, useState } from 'react';
-import { Button } from '../../components/Button';
-import { PasswordField } from '../../components/PasswordField';
-import { TextField } from '../../components/TextField';
-import { ApiError } from '../../shared/http';
+import { Button } from '@/components/Button';
+import { PasswordField } from '@/components/PasswordField';
+import { TextField } from '@/components/TextField';
+import { ApiError } from '@/shared/http';
 import { logIn, type Session } from './api';
 import styles from './LoginForm.module.css';
 

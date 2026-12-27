@@ -1,0 +1,10 @@
+.columns { min-height: 52px; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 16px; }
+.items { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* It keeps its place, but steps back. */
+.gone { color: var(--muted); }
+
+@media (max-width: 919px) {
+  .columns { min-height: 68px; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 2px 12px; }
+  .items { grid-area: 2 / 1 / 3 / 3; color: var(--muted); }
+}

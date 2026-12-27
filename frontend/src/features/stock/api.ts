@@ -1,5 +1,4 @@
-import { request } from '../../shared/http';
-import type { Session } from '../auth/api';
+import { type Session, requestAs } from '@/features/auth/api';
 
 export type Product = { sku: string; name: string; totalQuantity: number; availableQuantity: number };
 
@@ -22,26 +21,17 @@ export type NewReservation = {
 
 export type Stock = { products: Product[]; reservations: Reservation[] };
 
-type Options = { method?: string; body?: string; signal?: AbortSignal; headers?: Record<string, string> };
-
-function send(session: Session, path: string, { headers, ...options }: Options) {
-  return request(path, {
-    ...options,
-    headers: { Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json', ...headers },
-  });
-}
-
 // Loaded together, so both change on screen at the same moment. The stock can still change between the two answers.
 export async function getStock(session: Session, signal: AbortSignal): Promise<Stock> {
   const [products, reservations] = await Promise.all([
-    send(session, '/inventory', { signal }),
-    send(session, '/reservations', { signal }),
+    requestAs(session, '/inventory', { signal }),
+    requestAs(session, '/reservations', { signal }),
   ]);
   return { products: await products.json(), reservations: await reservations.json() };
 }
 
 export async function reserve(session: Session, { sku, quantity, key }: NewReservation): Promise<Reservation> {
-  const response = await send(session, '/reservations', {
+  const response = await requestAs(session, '/reservations', {
     method: 'POST',
     body: JSON.stringify({ sku, quantity }),
     headers: { 'Idempotency-Key': key },
@@ -50,5 +40,5 @@ export async function reserve(session: Session, { sku, quantity, key }: NewReser
 }
 
 export async function release(session: Session, id: string): Promise<void> {
-  await send(session, `/reservations/${id}`, { method: 'DELETE' });
+  await requestAs(session, `/reservations/${id}`, { method: 'DELETE' });
 }

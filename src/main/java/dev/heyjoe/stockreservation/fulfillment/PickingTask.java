@@ -55,7 +55,7 @@ class PickingTask {
 		this.order.changeTo(OrderStatus.PICKED, actor, now);
 	}
 
-	private boolean isOf(Actor actor) {
+	boolean isOf(Actor actor) {
 		return actor.subject().equals(this.worker);
 	}
 

@@ -1,0 +1,5 @@
+.open { padding: 0; border: 0; background: none; font-weight: 650; cursor: pointer; }
+/* Covers the closest part with a position, so the whole row can be pressed. */
+.open::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.open:focus-visible { outline: none; }
+.open:focus-visible::after { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 12px; }

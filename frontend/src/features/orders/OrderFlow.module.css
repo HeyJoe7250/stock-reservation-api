@@ -1,0 +1,22 @@
+.flow { margin: 24px var(--edge) 0; display: grid; grid-template-columns: repeat(5, 1fr); }
+/* Each step is an arrow that fits into the next one. */
+.step { --tip: 13px; position: relative; min-width: 0; padding: 14px 16px 14px 26px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 12px; border: 0; background: var(--look); color: var(--text); font-weight: 600; text-align: left; cursor: pointer; clip-path: polygon(0 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, 0 100%, var(--tip) 50%); }
+.step + .step { margin-left: -9px; }
+.step:first-child { padding-left: 18px; border-radius: 16px 0 0 16px; clip-path: polygon(0 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, 0 100%); }
+.step:last-child { border-radius: 0 16px 16px 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, var(--tip) 50%); }
+.step:disabled { cursor: default; }
+.step:enabled:hover { background: color-mix(in srgb, var(--text) 10%, var(--look)); }
+.step[aria-pressed='true'] { background: var(--text); color: var(--surface); }
+.step:focus-visible { outline: none; }
+.step:focus-visible .name { text-decoration: underline 2px; text-underline-offset: 3px; }
+.count { min-width: 1ch; font-size: 28px; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; }
+.name { min-width: 0; line-height: 1.25; }
+.oldest { display: block; font-size: 12.5px; font-weight: 500; }
+
+@media (max-width: 919px) {
+  .flow { margin-top: 18px; gap: 6px; }
+  .step, .step:first-child, .step:last-child { padding: 10px 2px; display: block; border-radius: 12px; clip-path: none; text-align: center; font-size: 12.5px; }
+  .step + .step { margin: 0; }
+  .count { display: block; font-size: 22px; }
+  .oldest { display: none; }
+}

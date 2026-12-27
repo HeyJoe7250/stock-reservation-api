@@ -1,4 +1,5 @@
 import styles from './AmountField.module.css';
+import { Icon } from './Icon';
 
 type Props = {
   label: string;
@@ -17,7 +18,7 @@ export function AmountField({ label, value, max, disabled = false, onChange }: P
   return (
     <div className={styles.amount}>
       <button type="button" aria-label={`Fewer: ${label}`} disabled={disabled || amount <= 1} onClick={() => step(-1)}>
-        <svg width="12" height="12" stroke="currentColor" strokeWidth="1.75"><path d="M1 6h10" /></svg>
+        <Icon name="minus" size={12} />
       </button>
       <input
         name="quantity"
@@ -31,7 +32,7 @@ export function AmountField({ label, value, max, disabled = false, onChange }: P
         onBlur={() => amount < 1 && onChange('1')}
       />
       <button type="button" aria-label={`More: ${label}`} disabled={disabled || amount >= max} onClick={() => step(1)}>
-        <svg width="12" height="12" stroke="currentColor" strokeWidth="1.75"><path d="M1 6h10M6 1v10" /></svg>
+        <Icon name="plus" size={12} />
       </button>
     </div>
   );

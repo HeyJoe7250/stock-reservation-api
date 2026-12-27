@@ -1,0 +1,11 @@
+.split { padding: 24px var(--edge) 40px; display: grid; grid-template-columns: minmax(0, 1fr) var(--side); align-items: start; gap: 24px; }
+.side { position: sticky; top: 24px; }
+
+@media (max-width: 1279px) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .side { display: contents; }
+}
+
+@media (max-width: 919px) {
+  .split { padding-block: 20px 28px; }
+}

@@ -7,7 +7,7 @@ export const isLow = (product: Product) =>
 
 export const units = (count: number) => (count === 1 ? '1 unit' : `${count} units`);
 
-export const totalUnits = (reservations: Reservation[]) =>
+const totalUnits = (reservations: Reservation[]) =>
   reservations.reduce((sum, { quantity }) => sum + quantity, 0);
 
 /** Never more than the units that are not available, even when a reservation ended while the page was loading. */
@@ -15,6 +15,12 @@ export function yourUnits(reservations: Reservation[], { sku, totalQuantity, ava
   const reserved = totalUnits(reservations.filter((reservation) => reservation.sku === sku));
   return Math.min(reserved, totalQuantity - availableQuantity);
 }
+
+/** The one that ends first comes first. Those that never end come last. */
+export const byEnd = (reservations: Reservation[]) =>
+  reservations.toSorted((a, b) => endOf(a) - endOf(b));
+
+const endOf = ({ expiresAt }: Reservation) => (expiresAt ? Date.parse(expiresAt) : Infinity);
 
 type Filters = {
   search: string;

@@ -1,10 +1,23 @@
 import { http, HttpResponse } from 'msw/http';
-import type { NewReservation, Product, Reservation } from '../features/stock/api';
+import { readToken } from '@/features/auth/token';
+import type { NewReservation, Product, Reservation } from '@/features/stock/api';
+import { FakeWarehouse } from './fakeWarehouse';
 
 const HOLD_FOR_MS = 15 * 60_000;
 
 const status = (code: number) => new HttpResponse(null, { status: code });
-const userOf = (request: Request) => request.headers.get('Authorization')?.replace('Bearer ', '') ?? '';
+
+/** Everyone else is a customer. */
+const ROLES: Record<string, string> = { wendy: 'warehouse-worker', sam: 'warehouse-supervisor' };
+
+/** Has the same shape as a real one, but no signature. */
+const tokenFor = (username: string) =>
+  `.${btoa(JSON.stringify({ preferred_username: username, roles: [ROLES[username] ?? 'customer'] }))}.`;
+
+const userOf = (request: Request) => {
+  const token = request.headers.get('Authorization')?.replace('Bearer ', '');
+  return token ? readToken(token).username : '';
+};
 
 /** Answers the app's requests like the real API and Keycloak do. Passwords are the same as the username. */
 export class FakeApi {
@@ -13,6 +26,7 @@ export class FakeApi {
     { sku: 'SKU-002', name: 'Wireless mouse', totalQuantity: 25, availableQuantity: 25 },
     { sku: 'SKU-003', name: 'Limited edition monitor', totalQuantity: 1, availableQuantity: 1 },
   ];
+  readonly warehouse = new FakeWarehouse(userOf);
   isDown = false;
   loginsExpired = false;
   /** Reserves as usual, but the first answer for each request never arrives. */
@@ -26,9 +40,9 @@ export class FakeApi {
     http.all('*', () => (this.isDown ? HttpResponse.error() : undefined)),
 
     http.post('/realms/stock/protocol/openid-connect/token', async ({ request }) => {
-      const form = await request.formData();
-      const username = form.get('username');
-      return form.get('password') === username ? HttpResponse.json({ access_token: username }) : status(400);
+      const form = new URLSearchParams(await request.text());
+      const username = form.get('username')!.toLowerCase();
+      return form.get('password') === username ? HttpResponse.json({ access_token: tokenFor(username) }) : status(400);
     }),
 
     http.all('*', ({ request }) => (!userOf(request) || this.loginsExpired ? status(401) : undefined)),
@@ -52,6 +66,8 @@ export class FakeApi {
     http.delete('/reservations/:id', ({ request, params }) =>
       status(this.releaseAs(userOf(request), String(params.id)) ? 204 : 404),
     ),
+
+    ...this.warehouse.handlers,
   ];
 
   /** What another user does at the same moment. Returns null when there is not enough stock. */
@@ -82,6 +98,11 @@ export class FakeApi {
     }
     this.end(reservation, 'RELEASED');
     return true;
+  }
+
+  /** What someone does in another window. */
+  releaseAllOf(owner: string) {
+    this.reservations.filter((r) => r.owner === owner).forEach((reservation) => this.end(reservation, 'RELEASED'));
   }
 
   /** What the server does by itself when the time is over. */

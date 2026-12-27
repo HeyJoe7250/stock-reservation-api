@@ -1,0 +1,7 @@
+/* The colours of each step. What uses them says where: --look is the pale one, --text the one on top of it. */
+.RESERVED { --look: var(--grey-tint); --text: var(--grey); }
+.PICKING { --look: var(--amber-tint); --text: var(--amber); }
+.PICKED { --look: var(--violet-tint); --text: var(--violet); }
+.PACKED { --look: var(--sky-tint); --text: var(--sky); }
+.SHIPPED { --look: var(--green-tint); --text: var(--green); }
+.CANCELLED { --look: var(--error-tint); --text: var(--error); }

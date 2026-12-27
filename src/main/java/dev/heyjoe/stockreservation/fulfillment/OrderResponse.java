@@ -14,7 +14,7 @@ record OrderResponse(UUID id, String externalOrderId, OrderStatus status, Instan
 	static OrderResponse from(OrderDetails details, Actor reader) {
 		FulfillmentOrder order = details.order();
 		return new OrderResponse(order.getId(), order.getExternalOrderId(), order.getStatus(), order.getCreatedAt(),
-				ItemResponse.from(details.lines()),
+				details.items(),
 				order.getHistory()
 					.stream()
 					.map((change) -> new Change(change.status(), change.changedAt(),

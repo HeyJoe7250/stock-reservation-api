@@ -1,0 +1,11 @@
+.switch { padding: 4px; display: flex; border-radius: 12px; background: var(--tile); }
+.switch button { height: 36px; padding: 0 14px; border: 0; border-radius: 9px; background: none; color: var(--muted); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.switch button[aria-pressed='true'] { background: var(--raised); box-shadow: var(--shadow); color: var(--ink); }
+.switch span { margin-left: 4px; font-weight: 500; }
+
+@media (max-width: 919px) {
+  .toggle { padding: 0; }
+  .toggle button { height: 44px; border-radius: 12px; }
+  .toggle button:first-child { display: none; }
+  .toggle button[aria-pressed='true'] { background: var(--ink); color: var(--surface); }
+}

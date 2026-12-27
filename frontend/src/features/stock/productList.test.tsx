@@ -1,8 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { http } from 'msw/http';
 import { describe, expect, vi } from 'vitest';
-import { App } from '../../App';
-import { button, expectAnnounced, expectStock, expectText, products, server, test } from '../../test/app';
+import { App } from '@/App';
+import { button, expectAnnounced, expectStock, expectText, products, server, test } from '@/test/app';
 
 describe('the product list', () => {
   test('search and the low stock filter narrow it', async ({ openStock, press, user }) => {
@@ -65,6 +65,7 @@ describe('the product list', () => {
     await expectAnnounced('Loading products');
     expect(products().queryAllByRole('listitem')).toHaveLength(0);
     expect(button('Low stock')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Reservations' })).toBeInTheDocument();
 
     answer();
     await expectText('Wireless mouse');

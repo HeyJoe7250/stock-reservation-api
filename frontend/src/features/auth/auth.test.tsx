@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { describe, expect } from 'vitest';
-import { App } from '../../App';
-import { expectStock, expectText, myReservations, test } from '../../test/app';
+import { App } from '@/App';
+import { expectStock, expectText, reservations, test } from '@/test/app';
 
 describe('logging in and out', () => {
   test('a wrong password shows a message and stays on the login screen', async ({ logIn }) => {
@@ -29,14 +29,16 @@ describe('logging in and out', () => {
     await expectText('Wireless mouse');
   });
 
-  test('the next user does not see the reservations of the previous one', async ({ api, openStock, press, logIn }) => {
+  test('the next user does not see the reservations of the previous one', async ({ api, openStock, goTo, press, logIn }) => {
     api.reserveAs('alice', 'SKU-001', 2);
     await openStock('alice');
-    expect(myReservations().getByText('Mechanical keyboard')).toBeInTheDocument();
+    await goTo('Reservations');
+    expect(reservations().getByText('Mechanical keyboard')).toBeInTheDocument();
     await press('Log out');
     await logIn('bob');
 
+    await expectText(/You have nothing reserved/);
+    await goTo('Stock');
     await expectStock('3 available, 0 yours, 2 taken');
-    expect(myReservations().queryByText('Mechanical keyboard')).not.toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
-import { AmountField } from '../../components/AmountField';
-import { Button } from '../../components/Button';
+import { AmountField } from '@/components/AmountField';
+import { Button } from '@/components/Button';
 import styles from './ReserveForm.module.css';
 
 const LABELS = { ready: 'Reserve', waiting: 'Reserving', done: 'Reserved' };
@@ -41,7 +41,13 @@ export function ReserveForm(props: Props) {
         disabled={disabled || waiting || isAmountFixed}
         onChange={onAmount}
       />
-      <Button type="submit" waiting={waiting} disabled={disabled} aria-label={`${LABELS[state]} ${amount} ${name}`}>
+      <Button
+        type="submit"
+        look={state === 'ready' ? 'soft' : 'primary'}
+        waiting={waiting}
+        disabled={disabled}
+        aria-label={`${LABELS[state]} ${amount} ${name}`}
+      >
         {LABELS[state]}
       </Button>
     </form>

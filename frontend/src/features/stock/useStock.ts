@@ -1,57 +1,73 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-import { isUnanswered } from '../../shared/http';
-import { newUuid } from '../../shared/newUuid';
-import type { Session } from '../auth/api';
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Session } from '@/features/auth/api';
+import { isUnanswered } from '@/shared/http';
+import { newUuid } from '@/shared/newUuid';
+import { useLiveQuery } from '@/shared/useLiveQuery';
 import { getStock, type NewReservation, release, type Reservation, reserve } from './api';
 
 const STOCK = ['stock'];
-const REFRESH_EVERY_MS = 5000;
+const REQUESTS = ['reserve-requests'];
+
+/** When it is not waiting, it never got an answer. */
+type Request = { asked: NewReservation; isWaiting: boolean };
+const NONE: Record<string, Request | null> = {};
 
 export function useStock(session: Session) {
-  const { data, isError, errorUpdateCount, dataUpdatedAt, refetch } = useQuery({
+  const { data: stock, ...rest } = useLiveQuery({
     queryKey: STOCK,
     queryFn: ({ signal }) => getStock(session, signal),
-    refetchInterval: REFRESH_EVERY_MS,
   });
+  return { stock, ...rest };
+}
+
+/**
+ * The request for this product that has no answer yet, or never got one. It is not kept in the page, because someone can
+ * open another page and come back.
+ */
+function useRequest(sku: string) {
+  const client = useQueryClient();
+  const { data: request } = useQuery({
+    queryKey: REQUESTS,
+    queryFn: skipToken,
+    initialData: NONE,
+    gcTime: Infinity,
+    select: (requests) => requests[sku] ?? null,
+  });
+  const change = (update: (now: Request | null) => Request | null) =>
+    client.setQueryData<typeof NONE>(REQUESTS, (all) => ({ ...all, [sku]: update(all?.[sku] ?? null) }));
   return {
-    /** Undefined until it has loaded for the first time. */
-    stock: data,
-    // Before the first answer, every new try starts as "loading" again. It is still down.
-    isDown: isError || (!data && errorUpdateCount > 0),
-    updatedAt: dataUpdatedAt,
-    refresh: refetch,
+    request,
+    send: (asked: NewReservation) => void change(() => ({ asked, isWaiting: true })),
+    stopWaiting: () => void change((now) => now && { ...now, isWaiting: false }),
+    forget: () => void change(() => null),
   };
 }
 
-/** Stays pending until the new stock is loaded too, also when it fails. */
-export function useReserve(session: Session, onReserved: () => void) {
+/** Stays waiting until the new stock is loaded too, also when it fails. */
+export function useReserve(session: Session, sku: string, onReserved: (request: NewReservation) => void) {
   const refreshStock = useRefreshStock();
-  // The server may have done this without us hearing about it. Sending exactly the same again is safe.
-  const [unanswered, setUnanswered] = useState<NewReservation | null>(null);
+  const { request, send, stopWaiting, forget } = useRequest(sku);
 
   const reserving = useMutation({
-    mutationFn: async (request: NewReservation) => {
-      let sent = request;
-      try {
-        const reservation = await reserve(session, sent);
-        if (reservation.status !== 'ACTIVE') {
-          // An earlier try did work, but that reservation has ended since. Reserving again needs a new key.
-          sent = { ...request, key: newUuid() };
-          await reserve(session, sent);
-        }
-      } catch (error) {
-        setUnanswered(isUnanswered(error) ? sent : null);
-        throw error;
+    onMutate: send,
+    mutationFn: async (asked: NewReservation) => {
+      const reservation = await reserve(session, asked);
+      if (reservation.status !== 'ACTIVE') {
+        // An earlier try did work, but that reservation has ended since. Reserving again needs a new key.
+        const again = { ...asked, key: newUuid() };
+        send(again);
+        await reserve(session, again);
       }
     },
-    onSuccess: onReserved,
+    onSuccess: (_, asked) => onReserved(asked),
     onSettled: async (_, error) => {
       await refreshStock();
-      if (!error) setUnanswered(null);
+      // The server may have done it without us hearing about it. Sending exactly the same again is safe.
+      if (error && isUnanswered(error)) stopWaiting();
+      else forget();
     },
   });
-  return { reserving, unanswered };
+  return { reserving, request, isWaiting: reserving.isPending || request?.isWaiting === true };
 }
 
 /** Stays pending until the new stock is loaded too, also when it fails. */

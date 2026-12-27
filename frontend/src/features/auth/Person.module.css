@@ -1,0 +1,12 @@
+.person { display: flex; align-items: center; gap: 2px; }
+.who { flex: 1; min-width: 0; margin-left: 8px; display: grid; line-height: 1.25; }
+.who strong { overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-width: 1279px) {
+  .person { flex-direction: column; gap: 4px; }
+  .who { display: none; }
+}
+
+@media (max-width: 919px) {
+  .person { flex-direction: row; gap: 0; }
+}

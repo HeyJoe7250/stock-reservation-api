@@ -5,12 +5,14 @@ import dev.heyjoe.stockreservation.demo.SampleProducts.SampleProduct;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /** Adds the sample products that are missing; never changes products that already exist. */
 @Component
 @Profile("local")
+@Order(1)
 class LocalDataSeeder implements ApplicationRunner {
 
 	private final JdbcTemplate jdbc;

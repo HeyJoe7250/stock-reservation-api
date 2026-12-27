@@ -1,4 +1,3 @@
-.ghost { height: var(--row); padding: 0 var(--edge); display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid var(--line); }
-.ghost::before, .ghost::after { content: ''; width: 24%; height: 12px; border-radius: 3px; background: var(--taken); animation: breathe 1.4s ease-in-out infinite alternate; }
-.ghost::after { width: 56%; }
+.ghost { height: var(--ghost-height, 52px); border-radius: 14px; background: var(--tile); animation: breathe 1.4s ease-in-out infinite alternate; }
+.ghost + .ghost { margin-top: var(--ghost-gap, 8px); }
 @keyframes breathe { to { opacity: 0.45; } }

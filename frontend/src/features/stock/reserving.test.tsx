@@ -1,9 +1,9 @@
-import { act, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw/http';
 import { describe, expect, vi } from 'vitest';
 import {
-  button, expectAnnounced, expectStock, expectText, myReservations, products, releaseButton, server, showMyReservations, test,
-} from '../../test/app';
+  button, expectAnnounced, expectStock, expectText, products, server, test,
+} from '@/test/app';
 
 const NO_ANSWER = 'The server did not answer. Try again, it will not reserve twice.';
 
@@ -16,8 +16,7 @@ describe('reserving', () => {
     await expectAnnounced('Reserved 2 × Wireless mouse');
     await expectStock('23 available, 2 yours, 0 taken');
     await expectStock('5 available, 0 yours, 0 taken');
-    expect(releaseButton('2 Wireless mouse')).toBeEnabled();
-    expect(button('Reserved 2 × Wireless mouse')).toHaveTextContent('Reserved 2 × Wireless mouse');
+    expect(screen.getByRole('link', { name: 'Reservations 1 held' })).toBeInTheDocument();
   });
 
   test('the button says it is reserved, until you choose a new amount', async ({ openStock, press }) => {
@@ -170,13 +169,12 @@ describe('reserving', () => {
     await expectText('Someone else reserved the last one just before you. You did not get it.');
   });
 
-  test('losing several answers in a row still reserves once', async ({ api, openStock, press, user }) => {
+  test('losing several answers in a row still reserves once', async ({ api, openStock, press }) => {
     await openStock();
     api.losesAnswers = true;
     await press('Reserve 1 Wireless mouse');
     await expectText(NO_ANSWER);
-    await user.click(releaseButton('1 Wireless mouse'));
-    await expectAnnounced('Released 1 × Wireless mouse');
+    api.releaseAllOf('alice');
     await press('Reserve 1 Wireless mouse');
     await expectText(NO_ANSWER);
     await expectStock('24 available, 1 yours, 0 taken');
@@ -186,18 +184,12 @@ describe('reserving', () => {
     await expectStock('24 available, 1 yours, 0 taken');
   });
 
-  test('reserves again when the lost reservation was released in between', async ({
-    api,
-    openStock,
-    press,
-    user,
-  }) => {
+  test('reserves again when the lost reservation was released in between', async ({ api, openStock, press }) => {
     await openStock();
     api.losesAnswers = true;
     await press('Reserve 1 Wireless mouse');
     await expectText(NO_ANSWER);
-    await user.click(releaseButton('1 Wireless mouse'));
-    await expectAnnounced('Released 1 × Wireless mouse');
+    api.releaseAllOf('alice');
 
     api.losesAnswers = false;
     await press('Reserve 1 Wireless mouse');
@@ -216,15 +208,6 @@ describe('reserving', () => {
 });
 
 describe('expiring', () => {
-  test('shows until when a reservation is held', async ({ openStock, press }) => {
-    vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date(2026, 11, 26, 10, 50) });
-    await openStock();
-    await press('Reserve 1 Wireless mouse');
-    await expectAnnounced('Reserved 1 × Wireless mouse');
-
-    expect(myReservations().getByText('Held until 11:05')).toBeInTheDocument();
-  });
-
   test('an expired reservation disappears and its units are available again', async ({ api, openStock }) => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     api.reserveAs('alice', 'SKU-001', 2);
@@ -234,7 +217,42 @@ describe('expiring', () => {
     await vi.advanceTimersByTimeAsync(5000);
 
     await expectStock('5 available, 0 yours, 0 taken');
-    expect(myReservations().getByText(/You have nothing reserved/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Reservations 0 held' })).toBeInTheDocument();
+  });
+
+  test('a request that is still on its way is not sent twice after opening another page', async ({
+    openStock,
+    goTo,
+    press,
+  }) => {
+    await openStock();
+    let answer = () => {};
+    const slow = new Promise<void>((resolve) => { answer = resolve; });
+    server.use(http.post('/reservations', () => slow, { once: true }));
+    await press('Reserve 1 Wireless mouse');
+    await goTo('Reservations');
+    await goTo('Stock');
+    await press('Reserving 1 Wireless mouse');
+    answer();
+
+    await expectStock('24 available, 1 yours, 0 taken');
+    expect(button('Reserve 1 Wireless mouse')).toBeEnabled();
+  });
+
+  test('a lost answer is not forgotten on another page', async ({ api, openStock, goTo, press }) => {
+    await openStock();
+    api.losesAnswers = true;
+    await press('More: Wireless mouse');
+    await press('Reserve 2 Wireless mouse');
+    await expectText(NO_ANSWER);
+    api.losesAnswers = false;
+    await goTo('Reservations');
+    await goTo('Stock');
+    await expectText(NO_ANSWER);
+    await press('Reserve 2 Wireless mouse');
+
+    await expectAnnounced('Reserved 2 × Wireless mouse');
+    await expectStock('23 available, 2 yours, 0 taken');
   });
 
   test('reserves again when the reservation of a lost answer has expired', async ({ api, openStock, press }) => {
@@ -293,63 +311,11 @@ describe('the keyboard focus', () => {
     await openStock();
     await press('More: Wireless mouse');
     await press('Fewer: Wireless mouse');
-    await user.click(screen.getByRole('heading', { name: 'Stock Reservation' }));
+    await user.click(screen.getByRole('heading', { name: 'Stock' }));
 
     api.reserveAs('bob', 'SKU-002', 25);
     await vi.advanceTimersByTimeAsync(5000);
     await expectStock('0 available, 0 yours, 25 taken');
-    expect(document.body).toHaveFocus();
-  });
-
-  test('goes to the next reservation when the one you are at expires', async ({ api, openStock }) => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    api.reserveAs('alice', 'SKU-003', 1);
-    api.reserveAs('alice', 'SKU-001', 2);
-    await openStock();
-    showMyReservations();
-    act(() => releaseButton('2 Mechanical keyboard').focus());
-    api.expire('SKU-001');
-    await vi.advanceTimersByTimeAsync(5000);
-
-    await expectStock('5 available, 0 yours, 0 taken');
-    expect(releaseButton('1 Limited edition monitor').closest('li')).toHaveFocus();
-  });
-
-  test('does not jump later when a reservation expired while you released it', async ({
-    api,
-    openStock,
-    press,
-    user,
-  }) => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    api.reserveAs('alice', 'SKU-003', 1);
-    api.reserveAs('alice', 'SKU-001', 2);
-    await openStock();
-    showMyReservations();
-    let answer = () => {};
-    const slow = new Promise<void>((resolve) => { answer = resolve; });
-    server.use(http.delete('/reservations/:id', () => slow));
-    await user.click(releaseButton('2 Mechanical keyboard'));
-    api.expire('SKU-001');
-    await vi.advanceTimersByTimeAsync(5000);
-    await expectStock('5 available, 0 yours, 0 taken');
-    answer();
-    await expectAnnounced('Released 2 × Mechanical keyboard');
-
-    await press('Reserve 1 Wireless mouse');
-    await expectStock('24 available, 1 yours, 0 taken');
-    expect(button('Reserved 1 Wireless mouse')).toHaveFocus();
-  });
-});
-
-describe('releasing', () => {
-  test('gives the units back', async ({ api, openStock, user }) => {
-    api.reserveAs('alice', 'SKU-001', 2);
-    await openStock();
-    await user.click(releaseButton('2 Mechanical keyboard'));
-
-    await expectAnnounced('Released 2 × Mechanical keyboard');
-    await expectStock('5 available, 0 yours, 0 taken');
-    expect(myReservations().getByText(/You have nothing reserved/)).toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveFocus();
   });
 });
