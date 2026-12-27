@@ -98,6 +98,8 @@ npm run lint
 
 These tests use the whole user interface like a person does. Mock Service Worker answers its requests, so they need neither Docker nor the API. The linter also checks types, React rules and accessibility.
 
+GitHub runs all of this on every push to `main` and on pull requests.
+
 ## Limitations
 
 - **The setup here is for local use only**, because its passwords are public. To deploy it, use HTTPS and your own identity provider, leave out the `local` profile, and set `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` and `JWT_ISSUER_URI`. Access tokens need `stock-reservation-api` as their audience.
