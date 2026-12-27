@@ -67,18 +67,24 @@ class McpServerTest extends McpTest {
 			.isOk()
 			.expectBody()
 			.jsonPath("$.result.tools.length()")
-			.isEqualTo(5)
+			.isEqualTo(7)
 			.jsonPath("$.result.tools[?(@.annotations.readOnlyHint == true && @.annotations.destructiveHint == false)].name")
-			.value(List.class, (names) -> assertThat(names).hasSize(5));
+			.value(List.class, (names) -> assertThat(names).hasSize(5))
+			.jsonPath("$.result.tools[?(@.annotations.readOnlyHint == false && @.annotations.destructiveHint == false)].name")
+			.isEqualTo("stock_reserve_product")
+			.jsonPath("$.result.tools[?(@.annotations.destructiveHint == true)].name")
+			.isEqualTo("stock_release_reservation");
 	}
 
 	@Test
 	void everyRoleSeesOnlyItsOwnTools() {
-		List<String> forEveryone = List.of("stock_list_my_reservations", "stock_search_products");
+		List<String> forEveryone = List.of("stock_list_my_reservations", "stock_release_reservation",
+				"stock_reserve_product", "stock_search_products");
 		List<String> forOrders = List.of("stock_get_order", "stock_list_my_reservations", "stock_list_orders",
-				"stock_search_products");
+				"stock_release_reservation", "stock_reserve_product", "stock_search_products");
 		List<String> forTheWarehouse = List.of("stock_get_order", "stock_list_my_reservations", "stock_list_orders",
-				"stock_list_picking_tasks", "stock_search_products");
+				"stock_list_picking_tasks", "stock_release_reservation", "stock_reserve_product",
+				"stock_search_products");
 
 		assertThat(toolsOf(this.client)).isEqualTo(forEveryone);
 		assertThat(toolsOf(this.orderSystem)).isEqualTo(forOrders);

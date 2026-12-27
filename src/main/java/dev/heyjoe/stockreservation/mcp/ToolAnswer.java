@@ -3,6 +3,7 @@ package dev.heyjoe.stockreservation.mcp;
 import java.util.function.Supplier;
 
 import dev.heyjoe.stockreservation.common.NotFoundException;
+import io.modelcontextprotocol.modern.McpException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -18,7 +19,7 @@ public final class ToolAnswer {
 		try {
 			return action.get();
 		}
-		catch (InvalidArgumentException | NotFoundException ex) {
+		catch (InvalidArgumentException | NotFoundException | McpException ex) {
 			throw ex;
 		}
 		catch (RuntimeException ex) {

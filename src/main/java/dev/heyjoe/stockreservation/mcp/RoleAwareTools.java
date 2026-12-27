@@ -26,6 +26,8 @@ class RoleAwareTools implements McpSyncToolRepository {
 	private static final Map<String, AuthorizationManager<Object>> RULES = Map.of(
 			"stock_search_products", authenticated(),
 			"stock_list_my_reservations", authenticated(),
+			"stock_reserve_product", authenticated(),
+			"stock_release_reservation", authenticated(),
 			"stock_list_orders", hasAnyRole(Roles.ORDER_SYSTEM, Roles.WORKER, Roles.SUPERVISOR),
 			"stock_get_order", hasAnyRole(Roles.ORDER_SYSTEM, Roles.WORKER, Roles.SUPERVISOR),
 			"stock_list_picking_tasks", hasAnyRole(Roles.WORKER, Roles.SUPERVISOR));
