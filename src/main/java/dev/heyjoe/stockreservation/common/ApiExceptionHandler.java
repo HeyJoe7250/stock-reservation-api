@@ -2,6 +2,7 @@ package dev.heyjoe.stockreservation.common;
 
 import java.util.List;
 
+import dev.heyjoe.stockreservation.fulfillment.OrderConflictException;
 import dev.heyjoe.stockreservation.reservation.IdempotencyKeyReusedException;
 import dev.heyjoe.stockreservation.reservation.InsufficientStockException;
 import org.slf4j.Logger;
@@ -33,6 +34,13 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	ProblemDetail handleInsufficientStock(InsufficientStockException ex) {
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
 		problem.setTitle("Insufficient stock");
+		return problem;
+	}
+
+	@ExceptionHandler
+	ProblemDetail handleOrderConflict(OrderConflictException ex) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+		problem.setTitle("Order conflict");
 		return problem;
 	}
 

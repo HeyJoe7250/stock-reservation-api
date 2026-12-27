@@ -15,12 +15,16 @@ class DatabaseConstraintsTest extends IntegrationTest {
 			inventory_available_not_negative       | UPDATE inventory SET available_quantity = -1
 			inventory_available_within_total       | UPDATE inventory SET available_quantity = total_quantity + 1
 			reservation_active_has_owner           | UPDATE reservation SET owner_subject = NULL
+			reservation_active_has_owner           | UPDATE reservation SET owner_subject = 'alice' WHERE owner_subject IS NULL
+			reservation_of_order_never_expires     | UPDATE reservation SET expires_at = now() WHERE order_id IS NOT NULL
+			fulfillment_order_status_known         | UPDATE fulfillment_order SET status = 'LOST'
 			reservation_quantity_positive          | UPDATE reservation SET quantity = 0
 			reservation_status_matches_released_at | UPDATE reservation SET status = 'RELEASED'
 			reservation_status_matches_released_at | UPDATE reservation SET status = 'EXPIRED'
 			""", quoteCharacter = '"')
 	void impossibleDataIsRejected(String constraint, String sql) {
 		reserved("SKU-001", 2);
+		placeOrder(this.orderSystem, "A-1", "SKU-001:1").expectStatus().isCreated();
 
 		assertThatExceptionOfType(DataIntegrityViolationException.class).isThrownBy(() -> this.jdbc.update(sql))
 			.withMessageContaining(constraint);

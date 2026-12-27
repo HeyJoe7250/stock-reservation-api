@@ -21,7 +21,11 @@ public class Reservation {
 	@GeneratedValue(strategy = GenerationType.UUID)
 	private UUID id;
 
+	/** Null for a reservation that belongs to an order. */
 	private String ownerSubject;
+
+	/** Null for a reservation that belongs to a user. */
+	private UUID orderId;
 
 	private UUID idempotencyKey;
 
@@ -43,15 +47,27 @@ public class Reservation {
 	protected Reservation() {
 	}
 
-	Reservation(String ownerSubject, UUID idempotencyKey, String sku, int quantity, Instant createdAt,
-			Instant expiresAt) {
-		this.ownerSubject = ownerSubject;
-		this.idempotencyKey = idempotencyKey;
+	private Reservation(String sku, int quantity, Instant createdAt) {
 		this.sku = sku;
 		this.quantity = quantity;
 		this.status = ReservationStatus.ACTIVE;
 		this.createdAt = createdAt;
-		this.expiresAt = expiresAt;
+	}
+
+	static Reservation forUser(String ownerSubject, UUID idempotencyKey, String sku, int quantity, Instant createdAt,
+			Instant expiresAt) {
+		Reservation reservation = new Reservation(sku, quantity, createdAt);
+		reservation.ownerSubject = ownerSubject;
+		reservation.idempotencyKey = idempotencyKey;
+		reservation.expiresAt = expiresAt;
+		return reservation;
+	}
+
+	/** Never expires, because someone may be collecting the products already. */
+	static Reservation forOrder(UUID orderId, String sku, int quantity, Instant createdAt) {
+		Reservation reservation = new Reservation(sku, quantity, createdAt);
+		reservation.orderId = orderId;
+		return reservation;
 	}
 
 	boolean isFor(String sku, int quantity) {

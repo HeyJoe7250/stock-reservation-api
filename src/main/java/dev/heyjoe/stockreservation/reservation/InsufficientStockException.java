@@ -2,8 +2,8 @@ package dev.heyjoe.stockreservation.reservation;
 
 public class InsufficientStockException extends RuntimeException {
 
-	InsufficientStockException() {
-		super("Not enough stock available for the requested quantity.");
+	InsufficientStockException(String sku) {
+		super("Not enough stock of %s for the requested quantity.".formatted(sku));
 	}
 
 }

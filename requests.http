@@ -56,5 +56,30 @@ Content-Type: application/json
 
 {"sku": "SKU-001", "quantity": 100}
 
+### Orders 1. Log in as the web shop, a system that sends orders
+POST http://localhost:8081/realms/stock/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id=web-shop&client_secret=web-shop
+
+> {% client.global.set("shop", response.body.access_token); %}
+
+### Orders 2. Order two products: both are reserved or neither (201, then 200 when sent again)
+POST http://localhost:8080/fulfillment/orders
+Authorization: Bearer {{shop}}
+Content-Type: application/json
+
+{"externalOrderId": "A-1001", "items": [{"sku": "SKU-001", "quantity": 1}, {"sku": "SKU-002", "quantity": 2}]}
+
+> {% client.global.set("order", response.body.id); %}
+
+### Orders 3. View the order and its history
+GET http://localhost:8080/fulfillment/orders/{{order}}
+Authorization: Bearer {{shop}}
+
+### Orders 4. Cancel it, more than once (200)
+POST http://localhost:8080/fulfillment/orders/{{order}}/cancel
+Authorization: Bearer {{shop}}
+
 ### No login (401)
 GET http://localhost:8080/inventory/SKU-001

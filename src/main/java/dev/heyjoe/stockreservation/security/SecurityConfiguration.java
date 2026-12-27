@@ -24,7 +24,8 @@ class SecurityConfiguration {
 	private static final int MAX_SUBJECT_LENGTH = 255;
 
 	@Bean
-	SecurityFilterChain apiSecurity(HttpSecurity http, ProblemAuthenticationEntryPoint entryPoint) throws Exception {
+	SecurityFilterChain apiSecurity(HttpSecurity http, ProblemAuthenticationEntryPoint entryPoint,
+			ProblemAccessDeniedHandler accessDenied) throws Exception {
 		return http
 			.authorizeHttpRequests((requests) -> requests
 				// Lets a failure keep its own status instead of turning into a 401.
@@ -32,10 +33,13 @@ class SecurityConfiguration {
 				.permitAll()
 				.requestMatchers("/actuator/health/**")
 				.permitAll()
+				.requestMatchers("/fulfillment/orders/**")
+				.hasRole(Roles.ORDER_SYSTEM)
 				.anyRequest()
 				.authenticated())
-			.oauth2ResourceServer(
-					(server) -> server.jwt(Customizer.withDefaults()).authenticationEntryPoint(entryPoint))
+			.oauth2ResourceServer((server) -> server.jwt(Customizer.withDefaults())
+				.authenticationEntryPoint(entryPoint)
+				.accessDeniedHandler(accessDenied))
 			.sessionManagement((session) -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			// Browsers never attach bearer tokens by themselves, so there is no CSRF risk.
 			.csrf(AbstractHttpConfigurer::disable)

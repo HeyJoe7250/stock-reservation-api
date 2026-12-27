@@ -21,6 +21,12 @@ interface ReservationRepository extends JpaRepository<Reservation, UUID> {
 	@Query("SELECT r FROM Reservation r WHERE r.id = :id AND r.ownerSubject = :ownerSubject")
 	Optional<Reservation> findForUpdate(UUID id, String ownerSubject);
 
+	List<Reservation> findByOrderIdOrderBySku(UUID orderId);
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("SELECT r FROM Reservation r WHERE r.orderId = :orderId")
+	List<Reservation> findByOrderForUpdate(UUID orderId);
+
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("SELECT r FROM Reservation r WHERE r.id = :id")
 	Optional<Reservation> findForUpdate(UUID id);

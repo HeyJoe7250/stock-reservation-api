@@ -1,7 +1,11 @@
 package dev.heyjoe.stockreservation;
 
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
+import dev.heyjoe.stockreservation.security.Roles;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 
@@ -34,6 +38,9 @@ public abstract class IntegrationTest {
 
 	protected RestTestClient anonymous;
 
+	/** Sends requests as another system that may send orders. */
+	protected RestTestClient orderSystem;
+
 	/** Tests run the expiry check themselves, so it never surprises another test. */
 	@DynamicPropertySource
 	static void doNotExpireInTheBackground(DynamicPropertyRegistry properties) {
@@ -49,7 +56,8 @@ public abstract class IntegrationTest {
 	void resetData(@LocalServerPort int port) {
 		this.anonymous = RestTestClient.bindToServer().baseUrl("http://localhost:" + port).build();
 		this.client = clientFor("alice");
-		this.jdbc.execute("TRUNCATE reservation, inventory");
+		this.orderSystem = clientFor("web-shop", Roles.ORDER_SYSTEM);
+		this.jdbc.execute("TRUNCATE reservation, inventory, fulfillment_order, fulfillment_order_change");
 		addProduct("SKU-001", 5);
 		addProduct("LAST-ONE", 1);
 	}
@@ -70,10 +78,22 @@ public abstract class IntegrationTest {
 				""", sku, "Product " + sku, quantity, quantity);
 	}
 
-	protected RestTestClient clientFor(String user) {
-		return this.anonymous.mutate()
-			.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + TestIssuer.token(user))
-			.build();
+	protected RestTestClient clientFor(String user, String... roles) {
+		String token = TestIssuer.token(user, (claims) -> claims.claim("roles", List.of(roles)));
+		return this.anonymous.mutate().defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + token).build();
+	}
+
+	/** @param items for example "SKU-001:2, LAST-ONE:1" */
+	protected RestTestClient.ResponseSpec placeOrder(RestTestClient client, String externalOrderId, String items) {
+		String json = Stream.of(items.split(", "))
+			.map((item) -> item.split(":"))
+			.map((item) -> "{\"sku\":\"%s\",\"quantity\":%s}".formatted(item[0], item[1]))
+			.collect(Collectors.joining(",", "[", "]"));
+		return client.post()
+			.uri("/fulfillment/orders")
+			.contentType(MediaType.APPLICATION_JSON)
+			.body("{\"externalOrderId\":\"%s\",\"items\":%s}".formatted(externalOrderId, json))
+			.exchange();
 	}
 
 	protected RestTestClient.ResponseSpec postReservation(String json) {

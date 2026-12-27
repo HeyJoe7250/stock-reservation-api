@@ -3,8 +3,10 @@ package dev.heyjoe.stockreservation.reservation;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.SortedMap;
 import java.util.UUID;
 
 import dev.heyjoe.stockreservation.common.NotFoundException;
@@ -13,6 +15,7 @@ import dev.heyjoe.stockreservation.inventory.InventoryRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -56,15 +59,31 @@ public class ReservationService {
 				return repeat(earlier.get(), sku, quantity);
 			}
 		}
-		if (this.inventory.deductIfAvailable(sku, quantity) == 0) {
-			if (!this.inventory.existsById(sku)) {
-				throw new NotFoundException("Unknown SKU.");
-			}
-			throw new InsufficientStockException();
-		}
+		deduct(sku, quantity);
 		Instant now = this.clock.instant();
-		return this.reservations.saveAndFlush(
-				new Reservation(ownerSubject, idempotencyKey, sku, quantity, now, now.plus(this.holdFor)));
+		return this.reservations.saveAndFlush(Reservation.forUser(ownerSubject, idempotencyKey, sku, quantity, now,
+				now.plus(this.holdFor)));
+	}
+
+	/**
+	 * Part of the caller's transaction: if one product fails, the order fails. Stock is
+	 * locked in the order of the SKUs, so two orders cannot wait for each other.
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void reserveForOrder(UUID orderId, SortedMap<String, Integer> quantities) {
+		Instant now = this.clock.instant();
+		quantities.forEach((sku, quantity) -> {
+			deduct(sku, quantity);
+			this.reservations.save(Reservation.forOrder(orderId, sku, quantity, now));
+		});
+		this.reservations.flush();
+	}
+
+	private void deduct(String sku, int quantity) {
+		if (this.inventory.deductIfAvailable(sku, quantity) == 0) {
+			throw this.inventory.existsById(sku) ? new InsufficientStockException(sku)
+					: new NotFoundException("Unknown SKU %s.".formatted(sku));
+		}
 	}
 
 	/** A reservation that is due ends here, so nobody hears that it is active seconds before it expires. */
@@ -84,6 +103,18 @@ public class ReservationService {
 		Reservation reservation = this.reservations.findForUpdate(id, ownerSubject)
 			.orElseThrow(ReservationService::unknown);
 		end(reservation, ReservationStatus.RELEASED);
+	}
+
+	/**
+	 * Part of the caller's transaction, which holds the lock on the order. Sorted here,
+	 * because a database can sort text differently from {@link #reserveForOrder}.
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void releaseForOrder(UUID orderId) {
+		this.reservations.findByOrderForUpdate(orderId)
+			.stream()
+			.sorted(Comparator.comparing(Reservation::getSku))
+			.forEach((reservation) -> end(reservation, ReservationStatus.RELEASED));
 	}
 
 	/** Does nothing if the customer released the reservation just before. */
@@ -110,6 +141,12 @@ public class ReservationService {
 	public List<Reservation> listActive(String ownerSubject) {
 		return this.reservations.findByOwnerSubjectAndStatusOrderByCreatedAtDesc(ownerSubject,
 				ReservationStatus.ACTIVE);
+	}
+
+	/** The products of an order, sorted by SKU, whatever their status. */
+	@Transactional(readOnly = true)
+	public List<Reservation> listForOrder(UUID orderId) {
+		return this.reservations.findByOrderIdOrderBySku(orderId);
 	}
 
 	@Transactional(readOnly = true)

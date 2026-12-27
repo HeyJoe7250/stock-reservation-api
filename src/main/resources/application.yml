@@ -11,6 +11,8 @@ spring:
         jwt:
           issuer-uri: ${JWT_ISSUER_URI}
           audiences: stock-reservation-api
+          authorities-claim-name: roles
+          authority-prefix: ROLE_
   jpa:
     open-in-view: false
     hibernate:

@@ -1,6 +1,6 @@
 # Stock Reservation API
 
-A small inventory service that reserves and releases stock without overselling, even when two customers want the last unit at the same moment. Reservations expire after 15 minutes. Users log in and can only see and release their own reservations.
+A small inventory service that reserves and releases stock without overselling, even when two customers want the last unit at the same moment. Reservations expire after 15 minutes. Users log in and can only see and release their own reservations. Other systems can send orders with several products, which are reserved completely or not at all.
 
 Built with Java 25, Spring Boot 4.2, PostgreSQL 18 and Keycloak 26. The user interface uses React 19 and TypeScript.
 
@@ -52,9 +52,14 @@ The sample users are `alice` / `alice` and `bob` / `bob`. You can manage users a
 | `GET /reservations` | Your active reservations, newest first |
 | `GET /reservations/{id}` | One of your reservations |
 | `DELETE /reservations/{id}` | 204; releasing twice, or after it expired, is safe |
+| `POST /fulfillment/orders` with `{"externalOrderId":"A-1","items":[{"sku":"SKU-001","quantity":2}]}` | 201, 200 if the same order was sent before, or 409 if a product is short |
+| `GET /fulfillment/orders/{id}` | One of your orders, with its products and history |
+| `POST /fulfillment/orders/{id}/cancel` | Gives all stock back; cancelling twice is safe |
 | `GET /actuator/health` | Health check, no login needed |
 
-Invalid input returns 400, a missing or invalid login 401, and anything unknown 404. Someone else's reservation also returns 404, so the API never reveals that it exists.
+Orders need a login with the role `order-system`. The sample system is `web-shop`, with the secret `web-shop`.
+
+Invalid input returns 400, a missing or invalid login 401, a missing role 403, and anything unknown 404. Someone else's reservation also returns 404, so the API never reveals that it exists.
 
 ## How it prevents overselling
 
@@ -81,6 +86,14 @@ Without the header, every request makes a new reservation.
 A reservation holds its stock for 15 minutes. After that, a check that runs every 10 seconds gives the stock back and changes the `status` to `EXPIRED`. It locks the reservation first, just like releasing does, so the stock is returned once even if the customer releases it at that moment or several copies of the service run the check.
 
 Change the times with `RESERVATIONS_HOLD_FOR` and `RESERVATIONS_EXPIRY_CHECK_EVERY`, for example `30m`.
+
+## How orders work
+
+An order and all its reservations are saved in one transaction. If one product is short, nothing is reserved. Products are always locked in the order of their SKU, so two orders that want the same products cannot block each other.
+
+The lines of an order are its reservations. They belong to the order instead of to a user, so they never expire and nobody can release them on their own.
+
+The number that the other system gives an order works like an idempotency key. Sending the same order again returns the first one. Sending different items under the same number returns 409. Every change is kept in the history of the order, with the time and who made it.
 
 ## Tests
 

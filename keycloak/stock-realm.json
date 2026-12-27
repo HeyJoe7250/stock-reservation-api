@@ -2,6 +2,9 @@
   "realm": "stock",
   "enabled": true,
   "accessTokenLifespan": 900,
+  "roles": {
+    "realm": [{ "name": "order-system", "description": "Another system that sends orders" }]
+  },
   "clients": [
     {
       "clientId": "stock-cli",
@@ -16,6 +19,49 @@
           "protocolMapper": "oidc-audience-mapper",
           "config": {
             "included.custom.audience": "stock-reservation-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "web-shop",
+      "secret": "web-shop",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "stock-reservation-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "stock-reservation-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
             "access.token.claim": "true",
             "id.token.claim": "false"
           }
@@ -45,6 +91,13 @@
       "emailVerified": true,
       "realmRoles": ["default-roles-stock"],
       "credentials": [{ "type": "password", "value": "bob" }]
+    },
+    {
+      "id": "5400b000-0000-4000-8000-000000000003",
+      "username": "service-account-web-shop",
+      "enabled": true,
+      "serviceAccountClientId": "web-shop",
+      "realmRoles": ["default-roles-stock", "order-system"]
     }
   ]
 }
