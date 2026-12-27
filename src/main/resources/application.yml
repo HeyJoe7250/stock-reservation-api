@@ -45,6 +45,19 @@ spring:
       operation-timeout: 5s
       properties:
         metadata.recovery.strategy: none # Else it fills the log while Kafka is down
+  ai:
+    mcp:
+      server:
+        name: stock-reservation
+        version: 1.0.0
+        protocol: MODERN # The MCP specification of 2026-07-28
+        instructions: Looks up the stock of a warehouse.
+        capabilities: # Only tools, and they never change while the server runs
+          completion: false
+          prompt: false
+          resource: false
+        modern:
+          subscriptions: false
   task:
     scheduling:
       pool:

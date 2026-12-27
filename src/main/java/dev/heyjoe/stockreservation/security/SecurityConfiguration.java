@@ -5,6 +5,7 @@ import java.util.Objects;
 
 import jakarta.servlet.DispatcherType;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -26,7 +27,8 @@ class SecurityConfiguration {
 
 	@Bean
 	SecurityFilterChain apiSecurity(HttpSecurity http, ProblemAuthenticationEntryPoint entryPoint,
-			ProblemAccessDeniedHandler accessDenied) throws Exception {
+			ProblemAccessDeniedHandler accessDenied,
+			@Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String issuer) throws Exception {
 		return http
 			.authorizeHttpRequests((requests) -> requests
 				// Lets a failure keep its own status instead of turning into a 401.
@@ -48,7 +50,10 @@ class SecurityConfiguration {
 				.authenticated())
 			.oauth2ResourceServer((server) -> server.jwt(Customizer.withDefaults())
 				.authenticationEntryPoint(entryPoint)
-				.accessDeniedHandler(accessDenied))
+				.accessDeniedHandler(accessDenied)
+				// Tells an AI assistant where its user can log in.
+				.protectedResourceMetadata((metadata) -> metadata
+					.protectedResourceMetadataCustomizer((resource) -> resource.authorizationServer(issuer))))
 			.sessionManagement((session) -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			// Browsers never attach bearer tokens by themselves, so there is no CSRF risk.
 			.csrf(AbstractHttpConfigurer::disable)

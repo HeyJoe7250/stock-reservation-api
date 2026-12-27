@@ -76,6 +76,20 @@ class ReservationApiTest extends IntegrationTest {
 		assertThat(reservations("SKU-001", "ACTIVE")).isZero();
 	}
 
+	/** The strict check of quantities only knows JSON. */
+	@Test
+	void onlyJsonIsAccepted() {
+		this.client.post()
+			.uri("/reservations")
+			.contentType(MediaType.APPLICATION_YAML)
+			.body("sku: SKU-001\nquantity: 2.5\n")
+			.exchange()
+			.expectStatus()
+			.isEqualTo(415);
+
+		assertThat(available("SKU-001")).isEqualTo(5);
+	}
+
 	@Test
 	void validationErrorsNameTheField() {
 		reserve("SKU-001", 0).expectStatus()

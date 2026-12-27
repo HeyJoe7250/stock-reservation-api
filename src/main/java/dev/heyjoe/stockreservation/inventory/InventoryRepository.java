@@ -1,10 +1,14 @@
 package dev.heyjoe.stockreservation.inventory;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface InventoryRepository extends JpaRepository<Inventory, String> {
+
+	Page<Inventory> findBySkuContainingIgnoreCaseOrNameContainingIgnoreCase(String sku, String name, Pageable page);
 
 	/**
 	 * Checks and deducts stock in one statement. Competing transactions queue on the row
