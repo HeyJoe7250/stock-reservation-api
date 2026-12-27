@@ -77,5 +77,52 @@ Authorization: Bearer {{shop.response.body.$.access_token}}
 POST http://localhost:8080/fulfillment/orders/{{order.response.body.$.id}}/cancel
 Authorization: Bearer {{shop.response.body.$.access_token}}
 
+### Warehouse 1. Log in as Wendy, a warehouse worker
+# @name wendy
+POST http://localhost:8081/realms/stock/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=stock-cli&username=wendy&password=wendy
+
+### Warehouse 2. Log in as Sam, the supervisor
+# @name sam
+POST http://localhost:8081/realms/stock/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=stock-cli&username=sam&password=sam
+
+### Warehouse 3. The web shop sends an order (log in as the web shop first)
+# @name parcel
+POST http://localhost:8080/fulfillment/orders
+Authorization: Bearer {{shop.response.body.$.access_token}}
+Content-Type: application/json
+
+{"externalOrderId": "A-2001", "items": [{"sku": "SKU-001", "quantity": 1}, {"sku": "SKU-002", "quantity": 1}]}
+
+### Warehouse 4. Wendy looks for work, oldest first
+# @name tasks
+GET http://localhost:8080/picking/tasks?status=PENDING
+Authorization: Bearer {{wendy.response.body.$.access_token}}
+
+### Warehouse 5. Wendy starts the first task
+POST http://localhost:8080/picking/tasks/{{tasks.response.body.$.items[0].id}}/start
+Authorization: Bearer {{wendy.response.body.$.access_token}}
+
+### Warehouse 6. She has collected everything
+POST http://localhost:8080/picking/tasks/{{tasks.response.body.$.items[0].id}}/complete
+Authorization: Bearer {{wendy.response.body.$.access_token}}
+
+### Warehouse 7. Pack the order
+POST http://localhost:8080/fulfillment/orders/{{parcel.response.body.$.id}}/pack
+Authorization: Bearer {{wendy.response.body.$.access_token}}
+
+### Warehouse 8. Ship it. The answer shows who did what
+POST http://localhost:8080/fulfillment/orders/{{parcel.response.body.$.id}}/ship
+Authorization: Bearer {{wendy.response.body.$.access_token}}
+
+### Warehouse 9. Too late to cancel, even for Sam (409)
+POST http://localhost:8080/fulfillment/orders/{{parcel.response.body.$.id}}/cancel
+Authorization: Bearer {{sam.response.body.$.access_token}}
+
 ### No login (401)
 GET http://localhost:8080/inventory/SKU-001

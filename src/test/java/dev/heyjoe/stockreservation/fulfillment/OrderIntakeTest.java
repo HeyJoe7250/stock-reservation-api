@@ -32,7 +32,7 @@ class OrderIntakeTest extends IntegrationTest {
 			.json("""
 					{"externalOrderId":"A-1","status":"RESERVED",
 					 "items":[{"sku":"LAST-ONE","quantity":1},{"sku":"SKU-001","quantity":2}],
-					 "history":[{"status":"RESERVED","by":"web-shop"}]}
+					 "history":[{"status":"RESERVED"}]}
 					""")
 			.jsonPath("$.createdAt")
 			.isNotEmpty()
@@ -130,7 +130,7 @@ class OrderIntakeTest extends IntegrationTest {
 			.expectBody()
 			.json("""
 					{"status":"CANCELLED",
-					 "history":[{"status":"RESERVED","by":"web-shop"},{"status":"CANCELLED","by":"web-shop"}]}
+					 "history":[{"status":"RESERVED"},{"status":"CANCELLED"}]}
 					""");
 		OrderResponse again = body(cancel(this.orderSystem, id).expectStatus().isOk());
 

@@ -6,6 +6,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import dev.heyjoe.stockreservation.ConcurrencyTest;
+import dev.heyjoe.stockreservation.security.Roles;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.test.web.servlet.client.RestTestClient;
@@ -13,6 +14,8 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class OrderConcurrencyTest extends ConcurrencyTest {
+
+	private static final String LOCK_ORDER = "SELECT 1 FROM fulfillment_order WHERE id = ? FOR UPDATE";
 
 	private static final String LOCK_PRODUCT = "SELECT 1 FROM inventory WHERE sku = ? FOR UPDATE";
 
@@ -45,7 +48,7 @@ class OrderConcurrencyTest extends ConcurrencyTest {
 				UUID.class);
 		Callable<Integer> system = () -> status(cancel(id));
 
-		List<Integer> statuses = race("SELECT 1 FROM fulfillment_order WHERE id = ? FOR UPDATE", id, system, system);
+		List<Integer> statuses = race(LOCK_ORDER, id, system, system);
 
 		assertThat(statuses).containsExactly(200, 200);
 		assertThat(available("SKU-001")).isEqualTo(3);
@@ -56,11 +59,52 @@ class OrderConcurrencyTest extends ConcurrencyTest {
 		placeOrder(this.orderSystem, "A-1", "SKU-001:2").expectStatus().isCreated();
 		UUID id = this.jdbc.queryForObject("SELECT id FROM fulfillment_order", UUID.class);
 
-		List<OrderResponse> replies = race("SELECT 1 FROM fulfillment_order WHERE id = ? FOR UPDATE", id,
+		List<OrderResponse> replies = race(LOCK_ORDER, id,
 				() -> body(placeOrder(this.orderSystem, "A-1", "SKU-001:2")), () -> body(cancel(id)));
 
 		assertThat(replies).allSatisfy(
 				(order) -> assertThat(order.history().getLast().status()).isEqualTo(order.status()));
+	}
+
+	@Test
+	void onlyOneOfTwoWorkersGetsTheTask() throws Exception {
+		UUID order = placedOrder();
+		UUID task = this.jdbc.queryForObject("SELECT id FROM picking_task", UUID.class);
+
+		List<Integer> statuses = race(LOCK_ORDER, order, () -> status(start(task, "wendy")),
+				() -> status(start(task, "walter")));
+
+		assertThat(statuses).containsExactlyInAnyOrder(200, 409);
+		assertThat(historyOf(order)).containsExactly("RESERVED", "PICKING");
+	}
+
+	@Test
+	void orderIsEitherPickedOrCancelledNeverBoth() throws Exception {
+		UUID order = placedOrder();
+		UUID task = this.jdbc.queryForObject("SELECT id FROM picking_task", UUID.class);
+
+		List<Integer> statuses = race(LOCK_ORDER, order, () -> status(start(task, "wendy")),
+				() -> status(cancel(order)));
+
+		assertThat(statuses).containsExactlyInAnyOrder(200, 409);
+		boolean isPicking = statuses.getFirst() == 200;
+		assertThat(historyOf(order)).containsExactly("RESERVED", isPicking ? "PICKING" : "CANCELLED");
+		assertThat(available("SKU-001")).isEqualTo(isPicking ? 3 : 5);
+	}
+
+	@Test
+	void shippingTwiceAtOnceHappensOnce() throws Exception {
+		UUID order = placedOrder();
+		this.jdbc.update("UPDATE fulfillment_order SET status = 'PACKED'");
+		RestTestClient worker = clientFor("wendy", Roles.WORKER);
+		Callable<Integer> ship = () -> status(
+				worker.post().uri("/fulfillment/orders/{id}/ship", order).exchange());
+
+		assertThat(race(LOCK_ORDER, order, ship, ship)).containsExactly(200, 200);
+
+		assertThat(historyOf(order)).containsExactly("RESERVED", "SHIPPED");
+		assertThat(available("SKU-001")).isEqualTo(3);
+		assertThat(total("SKU-001")).isEqualTo(3);
 	}
 
 	/** Without a fixed sequence of locks, orders with the same products block each other forever. */
@@ -80,6 +124,19 @@ class OrderConcurrencyTest extends ConcurrencyTest {
 		assertThat(statuses).containsOnly(200);
 		assertThat(available("a-lower")).isEqualTo(1000);
 		assertThat(available("B-upper")).isEqualTo(1000);
+	}
+
+	private UUID placedOrder() {
+		return body(placeOrder(this.orderSystem, "A-1", "SKU-001:2").expectStatus().isCreated()).id();
+	}
+
+	private RestTestClient.ResponseSpec start(UUID task, String worker) {
+		return clientFor(worker, Roles.WORKER).post().uri("/picking/tasks/{id}/start", task).exchange();
+	}
+
+	private List<String> historyOf(UUID order) {
+		return this.jdbc.queryForList(
+				"SELECT status FROM fulfillment_order_change WHERE order_id = ? ORDER BY sequence", String.class, order);
 	}
 
 	private static OrderResponse body(RestTestClient.ResponseSpec response) {

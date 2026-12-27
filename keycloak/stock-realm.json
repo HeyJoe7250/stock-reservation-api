@@ -3,7 +3,11 @@
   "enabled": true,
   "accessTokenLifespan": 900,
   "roles": {
-    "realm": [{ "name": "order-system", "description": "Another system that sends orders" }]
+    "realm": [
+      { "name": "order-system", "description": "Another system that sends orders" },
+      { "name": "warehouse-worker", "description": "Picks, packs and ships orders" },
+      { "name": "warehouse-supervisor", "description": "Can also cancel orders and finish the task of someone else" }
+    ]
   },
   "clients": [
     {
@@ -91,6 +95,28 @@
       "emailVerified": true,
       "realmRoles": ["default-roles-stock"],
       "credentials": [{ "type": "password", "value": "bob" }]
+    },
+    {
+      "id": "3e9d1000-0000-4000-8000-000000000004",
+      "username": "wendy",
+      "enabled": true,
+      "firstName": "Wendy",
+      "lastName": "Demo",
+      "email": "wendy@example.com",
+      "emailVerified": true,
+      "realmRoles": ["default-roles-stock", "warehouse-worker"],
+      "credentials": [{ "type": "password", "value": "wendy" }]
+    },
+    {
+      "id": "5a300000-0000-4000-8000-000000000005",
+      "username": "sam",
+      "enabled": true,
+      "firstName": "Sam",
+      "lastName": "Demo",
+      "email": "sam@example.com",
+      "emailVerified": true,
+      "realmRoles": ["default-roles-stock", "warehouse-supervisor"],
+      "credentials": [{ "type": "password", "value": "sam" }]
     },
     {
       "id": "5400b000-0000-4000-8000-000000000003",

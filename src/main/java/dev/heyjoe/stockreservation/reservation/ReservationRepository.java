@@ -1,6 +1,7 @@
 package dev.heyjoe.stockreservation.reservation;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,7 +22,7 @@ interface ReservationRepository extends JpaRepository<Reservation, UUID> {
 	@Query("SELECT r FROM Reservation r WHERE r.id = :id AND r.ownerSubject = :ownerSubject")
 	Optional<Reservation> findForUpdate(UUID id, String ownerSubject);
 
-	List<Reservation> findByOrderIdOrderBySku(UUID orderId);
+	List<Reservation> findByOrderIdInOrderBySku(Collection<UUID> orderIds);
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("SELECT r FROM Reservation r WHERE r.orderId = :orderId")

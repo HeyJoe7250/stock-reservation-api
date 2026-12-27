@@ -7,6 +7,7 @@ import jakarta.servlet.DispatcherType;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -33,8 +34,16 @@ class SecurityConfiguration {
 				.permitAll()
 				.requestMatchers("/actuator/health/**")
 				.permitAll()
-				.requestMatchers("/fulfillment/orders/**")
+				.requestMatchers(HttpMethod.POST, "/fulfillment/orders")
 				.hasRole(Roles.ORDER_SYSTEM)
+				.requestMatchers(HttpMethod.POST, "/fulfillment/orders/*/cancel")
+				.hasAnyRole(Roles.ORDER_SYSTEM, Roles.SUPERVISOR)
+				.requestMatchers(HttpMethod.POST, "/fulfillment/**")
+				.hasAnyRole(Roles.WORKER, Roles.SUPERVISOR)
+				.requestMatchers("/fulfillment/**")
+				.hasAnyRole(Roles.ORDER_SYSTEM, Roles.WORKER, Roles.SUPERVISOR)
+				.requestMatchers("/picking/**")
+				.hasAnyRole(Roles.WORKER, Roles.SUPERVISOR)
 				.anyRequest()
 				.authenticated())
 			.oauth2ResourceServer((server) -> server.jwt(Customizer.withDefaults())

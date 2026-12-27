@@ -17,6 +17,8 @@ class DatabaseConstraintsTest extends IntegrationTest {
 			reservation_active_has_owner           | UPDATE reservation SET owner_subject = NULL
 			reservation_active_has_owner           | UPDATE reservation SET owner_subject = 'alice' WHERE owner_subject IS NULL
 			reservation_of_order_never_expires     | UPDATE reservation SET expires_at = now() WHERE order_id IS NOT NULL
+			reservation_status_matches_released_at | UPDATE reservation SET status = 'CONSUMED' WHERE order_id IS NULL
+			picking_task_worker_has_name           | UPDATE picking_task SET worker = 'alice'
 			fulfillment_order_status_known         | UPDATE fulfillment_order SET status = 'LOST'
 			reservation_quantity_positive          | UPDATE reservation SET quantity = 0
 			reservation_status_matches_released_at | UPDATE reservation SET status = 'RELEASED'

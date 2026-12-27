@@ -1,25 +1,30 @@
 package dev.heyjoe.stockreservation.fulfillment;
 
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
 import jakarta.persistence.LockModeType;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 interface FulfillmentOrderRepository extends JpaRepository<FulfillmentOrder, UUID> {
 
-	Optional<FulfillmentOrder> findByIdAndSource(UUID id, String source);
+	Page<FulfillmentOrder> findByStatusIn(Collection<OrderStatus> statuses, Pageable page);
+
+	Page<FulfillmentOrder> findBySourceAndStatusIn(String source, Collection<OrderStatus> statuses, Pageable page);
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("SELECT o FROM FulfillmentOrder o WHERE o.source = :source AND o.externalOrderId = :externalOrderId")
 	Optional<FulfillmentOrder> findByExternalOrderIdForUpdate(String source, String externalOrderId);
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
-	@Query("SELECT o FROM FulfillmentOrder o WHERE o.id = :id AND o.source = :source")
-	Optional<FulfillmentOrder> findForUpdate(UUID id, String source);
+	@Query("SELECT o FROM FulfillmentOrder o WHERE o.id = :id")
+	Optional<FulfillmentOrder> findForUpdate(UUID id);
 
 	/**
 	 * Makes requests for the same order wait for each other until the transaction ends. A

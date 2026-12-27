@@ -87,8 +87,17 @@ public class Reservation {
 		this.releasedAt = releasedAt;
 	}
 
+	/** The units left the warehouse, so there is nothing to give back. */
+	void consume() {
+		this.status = ReservationStatus.CONSUMED;
+	}
+
 	public UUID getId() {
 		return this.id;
+	}
+
+	public UUID getOrderId() {
+		return this.orderId;
 	}
 
 	public String getSku() {

@@ -57,7 +57,7 @@ public abstract class IntegrationTest {
 		this.anonymous = RestTestClient.bindToServer().baseUrl("http://localhost:" + port).build();
 		this.client = clientFor("alice");
 		this.orderSystem = clientFor("web-shop", Roles.ORDER_SYSTEM);
-		this.jdbc.execute("TRUNCATE reservation, inventory, fulfillment_order, fulfillment_order_change");
+		this.jdbc.execute("TRUNCATE reservation, inventory, fulfillment_order, fulfillment_order_change, picking_task");
 		addProduct("SKU-001", 5);
 		addProduct("LAST-ONE", 1);
 	}
@@ -137,6 +137,10 @@ public abstract class IntegrationTest {
 
 	protected int available(String sku) {
 		return this.jdbc.queryForObject("SELECT available_quantity FROM inventory WHERE sku = ?", Integer.class, sku);
+	}
+
+	protected int total(String sku) {
+		return this.jdbc.queryForObject("SELECT total_quantity FROM inventory WHERE sku = ?", Integer.class, sku);
 	}
 
 	protected int reservations(String sku, String status) {

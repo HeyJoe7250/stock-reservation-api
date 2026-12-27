@@ -3,11 +3,14 @@ package dev.heyjoe.stockreservation.reservation;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.SortedMap;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import dev.heyjoe.stockreservation.common.NotFoundException;
 import dev.heyjoe.stockreservation.inventory.InventoryRepository;
@@ -105,16 +108,27 @@ public class ReservationService {
 		end(reservation, ReservationStatus.RELEASED);
 	}
 
-	/**
-	 * Part of the caller's transaction, which holds the lock on the order. Sorted here,
-	 * because a database can sort text differently from {@link #reserveForOrder}.
-	 */
+	/** Part of the caller's transaction, which holds the lock on the order. */
 	@Transactional(propagation = Propagation.MANDATORY)
 	public void releaseForOrder(UUID orderId) {
-		this.reservations.findByOrderForUpdate(orderId)
+		lockForOrder(orderId).forEach((reservation) -> end(reservation, ReservationStatus.RELEASED));
+	}
+
+	/** Part of the caller's transaction, which holds the lock on the order. */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void consumeForOrder(UUID orderId) {
+		lockForOrder(orderId).forEach((reservation) -> {
+			reservation.consume();
+			requireProduct(reservation, this.inventory.removeReserved(reservation.getSku(), reservation.getQuantity()));
+		});
+	}
+
+	/** Sorted here, because a database can sort text differently from {@link #reserveForOrder}. */
+	private List<Reservation> lockForOrder(UUID orderId) {
+		return this.reservations.findByOrderForUpdate(orderId)
 			.stream()
 			.sorted(Comparator.comparing(Reservation::getSku))
-			.forEach((reservation) -> end(reservation, ReservationStatus.RELEASED));
+			.toList();
 	}
 
 	/** Does nothing if the customer released the reservation just before. */
@@ -131,7 +145,11 @@ public class ReservationService {
 		}
 		reservation.end(reason, this.clock.instant());
 		this.reservations.flush();
-		if (this.inventory.restore(reservation.getSku(), reservation.getQuantity()) != 1) {
+		requireProduct(reservation, this.inventory.restore(reservation.getSku(), reservation.getQuantity()));
+	}
+
+	private static void requireProduct(Reservation reservation, int updatedRows) {
+		if (updatedRows != 1) {
 			throw new IllegalStateException("No inventory row for reservation " + reservation.getId());
 		}
 	}
@@ -146,7 +164,15 @@ public class ReservationService {
 	/** The products of an order, sorted by SKU, whatever their status. */
 	@Transactional(readOnly = true)
 	public List<Reservation> listForOrder(UUID orderId) {
-		return this.reservations.findByOrderIdOrderBySku(orderId);
+		return listForOrders(List.of(orderId)).get(orderId);
+	}
+
+	/** All orders at once, so a long list of orders needs only one query. */
+	@Transactional(readOnly = true)
+	public Map<UUID, List<Reservation>> listForOrders(Collection<UUID> orderIds) {
+		return this.reservations.findByOrderIdInOrderBySku(orderIds)
+			.stream()
+			.collect(Collectors.groupingBy(Reservation::getOrderId));
 	}
 
 	@Transactional(readOnly = true)

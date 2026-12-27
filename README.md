@@ -1,6 +1,6 @@
 # Stock Reservation API
 
-A small inventory service that reserves and releases stock without overselling, even when two customers want the last unit at the same moment. Reservations expire after 15 minutes. Users log in and can only see and release their own reservations. Other systems can send orders with several products, which are reserved completely or not at all.
+A small inventory service that reserves and releases stock without overselling, even when two customers want the last unit at the same moment. Reservations expire after 15 minutes. Users log in and can only see and release their own reservations. Other systems can send orders with several products, which are reserved completely or not at all. Warehouse workers then pick, pack and ship them.
 
 Built with Java 25, Spring Boot 4.2, PostgreSQL 18 and Keycloak 26. The user interface uses React 19 and TypeScript.
 
@@ -29,7 +29,7 @@ npm run dev
 
 Open http://localhost:5180 and log in with the account that is already filled in.
 
-If the page says that the login server is not answering while Keycloak is running, your Keycloak was created before the user interface existed. Start over with fresh data as described above.
+If a sample login does not work, or the page says that the login server is not answering while Keycloak is running, your Keycloak was created with older settings. Start over with fresh data as described above.
 
 The design it is based on is in [`design/index.html`](design/index.html).
 
@@ -53,11 +53,22 @@ The sample users are `alice` / `alice` and `bob` / `bob`. You can manage users a
 | `GET /reservations/{id}` | One of your reservations |
 | `DELETE /reservations/{id}` | 204; releasing twice, or after it expired, is safe |
 | `POST /fulfillment/orders` with `{"externalOrderId":"A-1","items":[{"sku":"SKU-001","quantity":2}]}` | 201, 200 if the same order was sent before, or 409 if a product is short |
-| `GET /fulfillment/orders/{id}` | One of your orders, with its products and history |
-| `POST /fulfillment/orders/{id}/cancel` | Gives all stock back; cancelling twice is safe |
+| `GET /fulfillment/orders?status=PICKED` | Orders, oldest first, in pages. Leave out `status` to get all of them |
+| `GET /fulfillment/orders/{id}` | One order, with its products and history |
+| `POST /fulfillment/orders/{id}/cancel` | Gives all stock back, as long as nobody started picking |
+| `GET /picking/tasks?status=PENDING` | Picking tasks, oldest first, in pages |
+| `POST /picking/tasks/{id}/start` | The task is yours now, or 409 if someone else was first |
+| `POST /picking/tasks/{id}/complete` | Everything is collected |
+| `POST /fulfillment/orders/{id}/pack`, then `/ship` | The next steps. Shipped stock is gone for good |
 | `GET /actuator/health` | Health check, no login needed |
 
-Orders need a login with the role `order-system`. The sample system is `web-shop`, with the secret `web-shop`.
+Orders and picking need a role:
+
+| Role | Sample login | Can |
+|---|---|---|
+| `order-system` | `web-shop`, with the secret `web-shop` | Send orders, and see and cancel its own |
+| `warehouse-worker` | `wendy` / `wendy` | See all orders, pick, pack and ship |
+| `warehouse-supervisor` | `sam` / `sam` | The same, and cancel any order or finish someone else's task |
 
 Invalid input returns 400, a missing or invalid login 401, a missing role 403, and anything unknown 404. Someone else's reservation also returns 404, so the API never reveals that it exists.
 
@@ -93,7 +104,15 @@ An order and all its reservations are saved in one transaction. If one product i
 
 The lines of an order are its reservations. They belong to the order instead of to a user, so they never expire and nobody can release them on their own.
 
-The number that the other system gives an order works like an idempotency key. Sending the same order again returns the first one. Sending different items under the same number returns 409. Every change is kept in the history of the order, with the time and who made it.
+The number that the other system gives an order works like an idempotency key. Sending the same order again returns the first one. Sending different items under the same number returns 409. 
+```
+RESERVED → PICKING → PICKED → PACKED → SHIPPED
+    └────→ CANCELLED
+```
+
+No step can be skipped, and repeating a step changes nothing. Each step locks the order first, so when a worker starts picking at the moment someone cancels, only one of them succeeds. Shipping marks the reservations as `CONSUMED` and lowers the total stock, because the units have left the warehouse. So for every product, the available and reserved units always add up to the total.
+
+Every change is kept in the history of the order, with the time and who made it. Other systems do not see the names of the staff.
 
 ## Tests
 
@@ -117,3 +136,5 @@ GitHub runs all of this on every push to `main` and on pull requests.
 
 - **The setup here is for local use only**, because its passwords are public. To deploy it, use HTTPS and your own identity provider, leave out the `local` profile, and set `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` and `JWT_ISSUER_URI`. Access tokens need `stock-reservation-api` as their audience.
 - There is no limit on how much one user can reserve.
+- Stop all copies of an older version before you start a new one. An order that an old copy takes after the upgrade would get no picking task.
+- A worker cannot report that a product is missing from the shelf. The whole order has to be there.

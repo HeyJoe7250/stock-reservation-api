@@ -31,4 +31,13 @@ public interface InventoryRepository extends JpaRepository<Inventory, String> {
 			""")
 	int restore(String sku, int quantity);
 
+	/** Reserved units leave the warehouse. They were not available any more, so only the total changes. */
+	@Modifying
+	@Query(nativeQuery = true, value = """
+			UPDATE inventory
+			SET total_quantity = total_quantity - :quantity
+			WHERE sku = :sku
+			""")
+	int removeReserved(String sku, int quantity);
+
 }

@@ -81,5 +81,56 @@ Authorization: Bearer {{shop}}
 POST http://localhost:8080/fulfillment/orders/{{order}}/cancel
 Authorization: Bearer {{shop}}
 
+### Warehouse 1. Log in as Wendy, a warehouse worker
+POST http://localhost:8081/realms/stock/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=stock-cli&username=wendy&password=wendy
+
+> {% client.global.set("wendy", response.body.access_token); %}
+
+### Warehouse 2. Log in as Sam, the supervisor
+POST http://localhost:8081/realms/stock/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=stock-cli&username=sam&password=sam
+
+> {% client.global.set("sam", response.body.access_token); %}
+
+### Warehouse 3. The web shop sends an order (log in as the web shop first)
+POST http://localhost:8080/fulfillment/orders
+Authorization: Bearer {{shop}}
+Content-Type: application/json
+
+{"externalOrderId": "A-2001", "items": [{"sku": "SKU-001", "quantity": 1}, {"sku": "SKU-002", "quantity": 1}]}
+
+> {% client.global.set("parcel", response.body.id); %}
+
+### Warehouse 4. Wendy looks for work, oldest first
+GET http://localhost:8080/picking/tasks?status=PENDING
+Authorization: Bearer {{wendy}}
+
+> {% client.global.set("task", response.body.items[0].id); %}
+
+### Warehouse 5. Wendy starts the first task
+POST http://localhost:8080/picking/tasks/{{task}}/start
+Authorization: Bearer {{wendy}}
+
+### Warehouse 6. She has collected everything
+POST http://localhost:8080/picking/tasks/{{task}}/complete
+Authorization: Bearer {{wendy}}
+
+### Warehouse 7. Pack the order
+POST http://localhost:8080/fulfillment/orders/{{parcel}}/pack
+Authorization: Bearer {{wendy}}
+
+### Warehouse 8. Ship it. The answer shows who did what
+POST http://localhost:8080/fulfillment/orders/{{parcel}}/ship
+Authorization: Bearer {{wendy}}
+
+### Warehouse 9. Too late to cancel, even for Sam (409)
+POST http://localhost:8080/fulfillment/orders/{{parcel}}/cancel
+Authorization: Bearer {{sam}}
+
 ### No login (401)
 GET http://localhost:8080/inventory/SKU-001

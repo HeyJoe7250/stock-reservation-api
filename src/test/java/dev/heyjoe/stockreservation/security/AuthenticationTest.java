@@ -30,6 +30,7 @@ class AuthenticationTest extends IntegrationTest {
 				Arguments.of(HttpMethod.GET, "/reservations/00000000-0000-0000-0000-000000000000"),
 				Arguments.of(HttpMethod.DELETE, "/reservations/00000000-0000-0000-0000-000000000000"),
 				Arguments.of(HttpMethod.POST, "/fulfillment/orders"),
+				Arguments.of(HttpMethod.GET, "/picking/tasks"),
 				Arguments.of(HttpMethod.GET, "/actuator/env"), Arguments.of(HttpMethod.GET, "/unknown"));
 	}
 
