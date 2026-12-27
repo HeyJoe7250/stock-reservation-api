@@ -33,16 +33,12 @@ class FulfillmentService {
 
 	private final FulfillmentOrderRepository orders;
 
-	private final PickingTaskRepository tasks;
-
 	private final ReservationService reservations;
 
 	private final Clock clock;
 
-	FulfillmentService(FulfillmentOrderRepository orders, PickingTaskRepository tasks,
-			ReservationService reservations, Clock clock) {
+	FulfillmentService(FulfillmentOrderRepository orders, ReservationService reservations, Clock clock) {
 		this.orders = orders;
-		this.tasks = tasks;
 		this.reservations = reservations;
 		this.clock = clock;
 	}
@@ -66,7 +62,6 @@ class FulfillmentService {
 		FulfillmentOrder order = this.orders
 			.saveAndFlush(new FulfillmentOrder(source, externalOrderId, this.clock.instant()));
 		this.reservations.reserveForOrder(order.getId(), quantities);
-		this.tasks.save(new PickingTask(order, order.getCreatedAt()));
 		return new Placed(details(order), true);
 	}
 

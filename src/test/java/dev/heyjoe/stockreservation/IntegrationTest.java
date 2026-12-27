@@ -41,10 +41,11 @@ public abstract class IntegrationTest {
 	/** Sends requests as another system that may send orders. */
 	protected RestTestClient orderSystem;
 
-	/** Tests run the expiry check themselves, so it never surprises another test. */
+	/** Tests start these jobs themselves, so they never surprise another test. */
 	@DynamicPropertySource
-	static void doNotExpireInTheBackground(DynamicPropertyRegistry properties) {
+	static void doNotRunJobsInTheBackground(DynamicPropertyRegistry properties) {
 		properties.add("reservations.expiry-check-every", () -> "1h");
+		properties.add("order-events.send-every", () -> "1h");
 	}
 
 	@DynamicPropertySource

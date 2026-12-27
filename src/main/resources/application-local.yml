@@ -7,6 +7,8 @@ spring:
     url: jdbc:postgresql://localhost:5433/stock
     username: stock
     password: stock
+  kafka:
+    bootstrap-servers: localhost:9092
   security:
     oauth2:
       resourceserver:

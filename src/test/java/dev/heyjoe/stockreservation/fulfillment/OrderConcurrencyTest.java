@@ -9,6 +9,7 @@ import dev.heyjoe.stockreservation.ConcurrencyTest;
 import dev.heyjoe.stockreservation.security.Roles;
 import org.junit.jupiter.api.Test;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -18,6 +19,9 @@ class OrderConcurrencyTest extends ConcurrencyTest {
 	private static final String LOCK_ORDER = "SELECT 1 FROM fulfillment_order WHERE id = ? FOR UPDATE";
 
 	private static final String LOCK_PRODUCT = "SELECT 1 FROM inventory WHERE sku = ? FOR UPDATE";
+
+	@Autowired
+	private PickingService picking;
 
 	@Test
 	void sameOrderSentTwiceAtOnceIsStoredOnce() throws Exception {
@@ -93,6 +97,19 @@ class OrderConcurrencyTest extends ConcurrencyTest {
 	}
 
 	@Test
+	void twoCopiesOfAnEventAtOnceCreateOneTask() throws Exception {
+		UUID order = body(placeOrder(this.orderSystem, "A-1", "SKU-001:2").expectStatus().isCreated()).id();
+		Callable<Void> listener = () -> {
+			this.picking.createTask(order);
+			return null;
+		};
+
+		race(LOCK_ORDER, order, listener, listener);
+
+		assertThat(this.jdbc.queryForObject("SELECT count(*) FROM picking_task", Integer.class)).isEqualTo(1);
+	}
+
+	@Test
 	void shippingTwiceAtOnceHappensOnce() throws Exception {
 		UUID order = placedOrder();
 		this.jdbc.update("UPDATE fulfillment_order SET status = 'PACKED'");
@@ -127,7 +144,9 @@ class OrderConcurrencyTest extends ConcurrencyTest {
 	}
 
 	private UUID placedOrder() {
-		return body(placeOrder(this.orderSystem, "A-1", "SKU-001:2").expectStatus().isCreated()).id();
+		UUID order = body(placeOrder(this.orderSystem, "A-1", "SKU-001:2").expectStatus().isCreated()).id();
+		this.picking.createTask(order);
+		return order;
 	}
 
 	private RestTestClient.ResponseSpec start(UUID task, String worker) {

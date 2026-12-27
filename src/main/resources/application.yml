@@ -24,6 +24,35 @@ spring:
     mapper:
       allow-coercion-of-scalars: false
 
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    properties:
+      # Start even if the address of Kafka does not exist yet, and keep looking for a year.
+      bootstrap.resolve.timeout.ms: 31536000000
+    producer:
+      properties:
+        # Give up soon when Kafka is down. The next check sends the event again.
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
+    consumer:
+      auto-offset-reset: earliest # A new reader starts with the events that are waiting
+      properties:
+        allow.auto.create.topics: false # KafkaConfiguration decides how topics look
+    listener:
+      auth-exception-retry-interval: 10s # Without it, one refused login stops the listener for good
+    admin:
+      operation-timeout: 5s
+      properties:
+        metadata.recovery.strategy: none # Else it fills the log while Kafka is down
+  task:
+    scheduling:
+      pool:
+        size: 2 # Waiting for Kafka must not delay the expiry of reservations
+
+order-events:
+  send-every: 1s
+
 reservations:
   hold-for: 15m
   expiry-check-every: 10s

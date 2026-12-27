@@ -99,12 +99,12 @@ Content-Type: application/json
 
 {"externalOrderId": "A-2001", "items": [{"sku": "SKU-001", "quantity": 1}, {"sku": "SKU-002", "quantity": 1}]}
 
-### Warehouse 4. Wendy looks for work, oldest first
+### Warehouse 4. Wendy looks for work, oldest first. Send it again if the new task is not there yet
 # @name tasks
 GET http://localhost:8080/picking/tasks?status=PENDING
 Authorization: Bearer {{wendy.response.body.$.access_token}}
 
-### Warehouse 5. Wendy starts the first task
+### Warehouse 5. Wendy starts the first task. The next requests are about the order of this task
 POST http://localhost:8080/picking/tasks/{{tasks.response.body.$.items[0].id}}/start
 Authorization: Bearer {{wendy.response.body.$.access_token}}
 
@@ -113,15 +113,15 @@ POST http://localhost:8080/picking/tasks/{{tasks.response.body.$.items[0].id}}/c
 Authorization: Bearer {{wendy.response.body.$.access_token}}
 
 ### Warehouse 7. Pack the order
-POST http://localhost:8080/fulfillment/orders/{{parcel.response.body.$.id}}/pack
+POST http://localhost:8080/fulfillment/orders/{{tasks.response.body.$.items[0].orderId}}/pack
 Authorization: Bearer {{wendy.response.body.$.access_token}}
 
 ### Warehouse 8. Ship it. The answer shows who did what
-POST http://localhost:8080/fulfillment/orders/{{parcel.response.body.$.id}}/ship
+POST http://localhost:8080/fulfillment/orders/{{tasks.response.body.$.items[0].orderId}}/ship
 Authorization: Bearer {{wendy.response.body.$.access_token}}
 
 ### Warehouse 9. Too late to cancel, even for Sam (409)
-POST http://localhost:8080/fulfillment/orders/{{parcel.response.body.$.id}}/cancel
+POST http://localhost:8080/fulfillment/orders/{{tasks.response.body.$.items[0].orderId}}/cancel
 Authorization: Bearer {{sam.response.body.$.access_token}}
 
 ### No login (401)

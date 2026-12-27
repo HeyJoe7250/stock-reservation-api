@@ -1,8 +1,8 @@
 # Stock Reservation API
 
-A small inventory service that reserves and releases stock without overselling, even when two customers want the last unit at the same moment. Reservations expire after 15 minutes. Users log in and can only see and release their own reservations. Other systems can send orders with several products, which are reserved completely or not at all. Warehouse workers then pick, pack and ship them.
+A small inventory service that reserves and releases stock without overselling, even when two customers want the last unit at the same moment. Reservations expire after 15 minutes. Users log in and can only see and release their own reservations. Other systems can send orders with several products, which are reserved completely or not at all. Kafka turns every order into a picking task, and warehouse workers pick, pack and ship it.
 
-Built with Java 25, Spring Boot 4.2, PostgreSQL 18 and Keycloak 26. The user interface uses React 19 and TypeScript.
+Built with Java 25, Spring Boot 4.2, PostgreSQL 18, Kafka 4.4 and Keycloak 26. The user interface uses React 19 and TypeScript.
 
 ## Run it
 
@@ -114,6 +114,26 @@ No step can be skipped, and repeating a step changes nothing. Each step locks th
 
 Every change is kept in the history of the order, with the time and who made it. Other systems do not see the names of the staff.
 
+## How an order becomes a picking task
+
+```
+order + history saved ──(every second)──→ Kafka ──→ picking task created
+    one transaction          sender                    listener
+```
+
+An order must not fail because Kafka is down, and no order may be forgotten. So a request never talks to Kafka. Each change is saved in the order history, in the same transaction as the order itself. A sender reads the new lines, sends them to the topic `warehouse.order-events.v1`, and marks them as sent once Kafka has confirmed them. This is known as a transactional outbox.
+
+If the service stops halfway, an event is sent again. That is safe, because the listener locks the order and only creates a task if there is none yet and the order was not cancelled in the meantime.
+
+While the database is down, the listener keeps trying. After any other error it tries again for ten minutes. An event it still cannot handle goes to `warehouse.order-events.v1-dlt`, so it does not block the others, and the log shows an error. After solving the problem, send the event again for every order that still has no task:
+
+```bash
+docker compose exec postgres psql -U stock -d stock -c "
+UPDATE fulfillment_order_change c SET published_at = NULL FROM fulfillment_order o
+WHERE o.id = c.order_id AND o.status = 'RESERVED' AND c.status = 'RESERVED'
+AND NOT EXISTS (SELECT FROM picking_task t WHERE t.order_id = o.id)"
+```
+
 ## Tests
 
 ```bash
@@ -134,7 +154,8 @@ GitHub runs all of this on every push to `main` and on pull requests.
 
 ## Limitations
 
-- **The setup here is for local use only**, because its passwords are public. To deploy it, use HTTPS and your own identity provider, leave out the `local` profile, and set `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` and `JWT_ISSUER_URI`. Access tokens need `stock-reservation-api` as their audience.
+- **The setup here is for local use only**, because its passwords are public. To deploy it, use HTTPS and your own identity provider, leave out the `local` profile, and set `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_ISSUER_URI` and `KAFKA_BOOTSTRAP_SERVERS` (`host:port`). Access tokens need `stock-reservation-api` as their audience.
+- Use a Kafka cluster that keeps several copies of every topic by default (`default.replication.factor=3` and `min.insync.replicas=2`). With one copy, a broken disk can lose events that were already marked as sent. The service creates its two topics itself. If it is not allowed to, create both with at least three partitions first.
 - There is no limit on how much one user can reserve.
-- Stop all copies of an older version before you start a new one. An order that an old copy takes after the upgrade would get no picking task.
+- Stop all copies of an older version before you start a new one. An old copy does not know the new steps.
 - A worker cannot report that a product is missing from the shelf. The whole order has to be there.

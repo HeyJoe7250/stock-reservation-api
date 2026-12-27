@@ -132,9 +132,8 @@ class ReservationExpiryTest extends IntegrationTest {
 
 	@Test
 	void theCheckRunsByItself(@Autowired ScheduledTaskHolder scheduler) {
-		assertThat(scheduler.getScheduledTasks()).singleElement()
-			.asString()
-			.contains("ReservationExpiryJob.expireDueReservations");
+		assertThat(scheduler.getScheduledTasks()).extracting(Object::toString)
+			.anyMatch((task) -> task.contains("ReservationExpiryJob.expireDueReservations"));
 	}
 
 	private String statusOf(UUID id) {

@@ -106,13 +106,20 @@ Content-Type: application/json
 
 > {% client.global.set("parcel", response.body.id); %}
 
-### Warehouse 4. Wendy looks for work, oldest first
-GET http://localhost:8080/picking/tasks?status=PENDING
+### Warehouse 4. Wendy looks for work, oldest first. Waits three seconds, because Kafka creates the task
+< {%
+    const end = Date.now() + 3000;
+    while (Date.now() < end) {}
+%}
+GET http://localhost:8080/picking/tasks?status=PENDING&size=100
 Authorization: Bearer {{wendy}}
 
-> {% client.global.set("task", response.body.items[0].id); %}
+> {%
+    const task = response.body.items.find((item) => item.orderId === client.global.get("parcel"));
+    client.global.set("task", task.id);
+%}
 
-### Warehouse 5. Wendy starts the first task
+### Warehouse 5. Wendy starts the task of this order
 POST http://localhost:8080/picking/tasks/{{task}}/start
 Authorization: Bearer {{wendy}}
 

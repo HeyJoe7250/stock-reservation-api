@@ -27,6 +27,10 @@ class DatabaseConstraintsTest extends IntegrationTest {
 	void impossibleDataIsRejected(String constraint, String sql) {
 		reserved("SKU-001", 2);
 		placeOrder(this.orderSystem, "A-1", "SKU-001:1").expectStatus().isCreated();
+		this.jdbc.update("""
+				INSERT INTO picking_task (id, order_id, created_at)
+				SELECT gen_random_uuid(), id, now() FROM fulfillment_order
+				""");
 
 		assertThatExceptionOfType(DataIntegrityViolationException.class).isThrownBy(() -> this.jdbc.update(sql))
 			.withMessageContaining(constraint);

@@ -22,6 +22,7 @@ class PickingTask {
 	@JoinColumn(name = "order_id")
 	private FulfillmentOrder order;
 
+	/** Of the order, so a task that was created late does not move to the back of the list. */
 	private Instant createdAt;
 
 	/** The subject of the worker who started it. */
@@ -32,9 +33,9 @@ class PickingTask {
 	protected PickingTask() {
 	}
 
-	PickingTask(FulfillmentOrder order, Instant createdAt) {
+	PickingTask(FulfillmentOrder order) {
 		this.order = order;
-		this.createdAt = createdAt;
+		this.createdAt = order.getCreatedAt();
 	}
 
 	void start(Actor worker, Instant now) {

@@ -12,6 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
@@ -20,6 +21,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** From a new order to a shipped one. Two people at the same moment: {@link OrderConcurrencyTest}. */
 class WarehouseTest extends IntegrationTest {
+
+	@Autowired
+	private PickingService picking;
 
 	private RestTestClient wendy;
 
@@ -291,13 +295,16 @@ class WarehouseTest extends IntegrationTest {
 		post(this.wendy, "/fulfillment/orders/{id}/pack", unknown).expectStatus().isNotFound();
 	}
 
+	/** With its picking task. How Kafka makes the task is covered by {@link OrderEventsTest}. */
 	private UUID placed(String externalOrderId, String items) {
-		return placeOrder(this.orderSystem, externalOrderId, items).expectStatus()
+		UUID order = placeOrder(this.orderSystem, externalOrderId, items).expectStatus()
 			.isCreated()
 			.expectBody(OrderResponse.class)
 			.returnResult()
 			.getResponseBody()
 			.id();
+		this.picking.createTask(order);
+		return order;
 	}
 
 	private UUID taskOf(UUID order) {

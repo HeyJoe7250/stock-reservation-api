@@ -40,7 +40,20 @@ class PickingService {
 		this.clock = clock;
 	}
 
-	/** Oldest first. */
+	/**
+	 * Safe to call more than once for the same order. An order that was cancelled in the
+	 * meantime gets no task.
+	 */
+	@Transactional(isolation = Isolation.READ_COMMITTED)
+	public void createTask(UUID orderId) {
+		FulfillmentOrder order = this.orders.findForUpdate(orderId)
+			.orElseThrow(() -> new NotFoundException("Unknown order."));
+		if (order.getStatus() == OrderStatus.RESERVED && !this.tasks.existsByOrderId(orderId)) {
+			this.tasks.save(new PickingTask(order));
+		}
+	}
+
+	/** Oldest order first. */
 	@Transactional(isolation = Isolation.REPEATABLE_READ, readOnly = true)
 	public Page<TaskDetails> list(TaskStatus status, int page, int size) {
 		Page<PickingTask> found = this.tasks.findByOrderStatusIn(status.orderStatuses(),

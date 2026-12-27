@@ -16,6 +16,8 @@ interface PickingTaskRepository extends JpaRepository<PickingTask, UUID> {
 	@Query("SELECT t.order.id FROM PickingTask t WHERE t.id = :id")
 	Optional<UUID> findOrderId(UUID id);
 
+	boolean existsByOrderId(UUID orderId);
+
 	@EntityGraph(attributePaths = "order")
 	Page<PickingTask> findByOrderStatusIn(Collection<OrderStatus> statuses, Pageable page);
 
