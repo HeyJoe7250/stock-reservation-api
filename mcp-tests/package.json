@@ -1,0 +1,12 @@
+{
+  "name": "stock-reservation-mcp-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "conformance": "node conformance/run.js",
+    "evals": "node evals/run.js"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/conformance": "0.2.0"
+  }
+}
