@@ -42,6 +42,9 @@ http-client.private.env.json
 .claude/
 CLAUDE.md
 
+### Designs, only on this computer ###
+design/
+
 ### Logs and crash reports ###
 *.log
 hs_err_pid*

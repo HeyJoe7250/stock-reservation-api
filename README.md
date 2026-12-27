@@ -31,8 +31,6 @@ Open http://localhost:5180 and log in with the account that is already filled in
 
 If a sample login does not work, or the page says that the login server is not answering while Keycloak is running, your Keycloak was created with older settings. Start over with fresh data as described above.
 
-The design it is based on is in [`design/index.html`](design/index.html).
-
 ## Try the API
 
 Ready-made requests cover logging in, reserving, releasing and the error cases:
