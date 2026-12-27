@@ -51,7 +51,7 @@ spring:
         name: stock-reservation
         version: 1.0.0
         protocol: MODERN # The MCP specification of 2026-07-28
-        instructions: Looks up the stock of a warehouse.
+        instructions: Looks up stock, reservations and orders of a warehouse.
         capabilities: # Only tools, and they never change while the server runs
           completion: false
           prompt: false

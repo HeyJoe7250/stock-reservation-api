@@ -8,7 +8,6 @@ import io.modelcontextprotocol.modern.McpSchema.Tool;
 import io.modelcontextprotocol.modern.server.feature.McpSyncTool;
 import io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository;
 
-import org.springframework.ai.mcp.modern.InMemorySyncToolRepository;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,10 +20,8 @@ class McpConfiguration {
 	 * one gets an answer to a different question, and does not notice.
 	 */
 	@Bean
-	McpSyncToolRepository strictTools(ObjectProvider<List<McpSyncTool>> tools) {
-		return InMemorySyncToolRepository.builder()
-			.tools(tools.stream().flatMap(List::stream).map(McpConfiguration::strict).toList())
-			.build();
+	McpSyncToolRepository toolRepository(ObjectProvider<List<McpSyncTool>> tools) {
+		return new RoleAwareTools(tools.stream().flatMap(List::stream).map(McpConfiguration::strict).toList());
 	}
 
 	private static McpSyncTool strict(McpSyncTool tool) {

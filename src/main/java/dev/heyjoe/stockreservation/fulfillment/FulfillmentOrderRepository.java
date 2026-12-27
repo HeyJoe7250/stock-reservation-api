@@ -14,9 +14,18 @@ import org.springframework.data.jpa.repository.Query;
 
 interface FulfillmentOrderRepository extends JpaRepository<FulfillmentOrder, UUID> {
 
-	Page<FulfillmentOrder> findByStatusIn(Collection<OrderStatus> statuses, Pageable page);
-
-	Page<FulfillmentOrder> findBySourceAndStatusIn(String source, Collection<OrderStatus> statuses, Pageable page);
+	/**
+	 * @param source null for the orders of every system
+	 * @param externalOrderId null for every number
+	 */
+	@Query("""
+			SELECT o FROM FulfillmentOrder o
+			WHERE o.status IN :statuses
+			AND (:source IS NULL OR o.source = :source)
+			AND (:externalOrderId IS NULL OR o.externalOrderId = :externalOrderId)
+			""")
+	Page<FulfillmentOrder> find(Collection<OrderStatus> statuses, String source, String externalOrderId,
+			Pageable page);
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("SELECT o FROM FulfillmentOrder o WHERE o.source = :source AND o.externalOrderId = :externalOrderId")

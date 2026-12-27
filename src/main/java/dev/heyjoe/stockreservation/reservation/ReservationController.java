@@ -3,8 +3,8 @@ package dev.heyjoe.stockreservation.reservation;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
+import dev.heyjoe.stockreservation.common.StrictUuid;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
@@ -25,8 +25,6 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/reservations")
 class ReservationController {
-
-	private static final Pattern UUID_FORMAT = Pattern.compile("\\p{XDigit}{8}(-\\p{XDigit}{4}){3}-\\p{XDigit}{12}");
 
 	private final ReservationService reservations;
 
@@ -61,17 +59,15 @@ class ReservationController {
 	}
 
 	/**
-	 * Stricter than Spring and {@link UUID#fromString}. They ignore an empty header and
-	 * shorten long parts, so a client could be unprotected or share a key without knowing.
+	 * Stricter than Spring, which ignores an empty header and shortens long parts. A client
+	 * could be unprotected or share a key without knowing.
 	 */
 	private static UUID parse(String idempotencyKey) {
 		if (idempotencyKey == null) {
 			return null;
 		}
-		if (!UUID_FORMAT.matcher(idempotencyKey).matches()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Idempotency-Key must be a UUID.");
-		}
-		return UUID.fromString(idempotencyKey);
+		return StrictUuid.parse(idempotencyKey)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Idempotency-Key must be a UUID."));
 	}
 
 }

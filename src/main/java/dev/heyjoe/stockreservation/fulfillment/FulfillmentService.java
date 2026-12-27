@@ -98,13 +98,15 @@ class FulfillmentService {
 	/**
 	 * Oldest first.
 	 * @param status null for all of them
+	 * @param externalOrderId null for all of them. Two systems can use the same number.
 	 */
 	@Transactional(isolation = Isolation.REPEATABLE_READ, readOnly = true)
-	public Page<OrderDetails> list(OrderStatus status, int page, int size, Actor actor) {
+	public Page<OrderDetails> list(OrderStatus status, String externalOrderId, int page, int size,
+			Actor actor) {
 		Set<OrderStatus> statuses = (status != null) ? Set.of(status) : EnumSet.allOf(OrderStatus.class);
 		PageRequest request = PageRequest.of(page, size, Sort.by("createdAt", "id"));
-		Page<FulfillmentOrder> found = actor.worksInWarehouse() ? this.orders.findByStatusIn(statuses, request)
-				: this.orders.findBySourceAndStatusIn(actor.subject(), statuses, request);
+		String source = actor.worksInWarehouse() ? null : actor.subject();
+		Page<FulfillmentOrder> found = this.orders.find(statuses, source, externalOrderId, request);
 		Map<UUID, List<Reservation>> lines = this.reservations
 			.listForOrders(found.map(FulfillmentOrder::getId).getContent());
 		return found.map((order) -> new OrderDetails(order, lines.get(order.getId())));

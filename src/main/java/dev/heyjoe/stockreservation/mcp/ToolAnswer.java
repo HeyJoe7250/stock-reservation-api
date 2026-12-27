@@ -7,14 +7,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /** The assistant reads the message of every exception, so only messages meant for users may leave. */
-final class ToolAnswer {
+public final class ToolAnswer {
 
 	private static final Logger log = LoggerFactory.getLogger(ToolAnswer.class);
 
 	private ToolAnswer() {
 	}
 
-	static <T> T of(Supplier<T> action) {
+	public static <T> T of(Supplier<T> action) {
 		try {
 			return action.get();
 		}

@@ -1,12 +1,20 @@
 package dev.heyjoe.stockreservation.mcp;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import dev.heyjoe.stockreservation.TestIssuer;
+import dev.heyjoe.stockreservation.security.Roles;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
+import org.springframework.test.web.servlet.client.RestTestClient;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 class McpServerTest extends McpTest {
 
@@ -55,10 +63,52 @@ class McpServerTest extends McpTest {
 
 	@Test
 	void toolsSayWhatTheyChange() {
-		listTools(this.client).expectStatus().isOk().expectBody().json("""
-				{"result":{"tools":[{"name":"stock_search_products","annotations":{
-				  "readOnlyHint":true,"destructiveHint":false,"idempotentHint":true,"openWorldHint":false}}]}}
-				""");
+		listTools(clientFor("sam", Roles.SUPERVISOR)).expectStatus()
+			.isOk()
+			.expectBody()
+			.jsonPath("$.result.tools.length()")
+			.isEqualTo(5)
+			.jsonPath("$.result.tools[?(@.annotations.readOnlyHint == true && @.annotations.destructiveHint == false)].name")
+			.value(List.class, (names) -> assertThat(names).hasSize(5));
+	}
+
+	@Test
+	void everyRoleSeesOnlyItsOwnTools() {
+		List<String> forEveryone = List.of("stock_list_my_reservations", "stock_search_products");
+		List<String> forOrders = List.of("stock_get_order", "stock_list_my_reservations", "stock_list_orders",
+				"stock_search_products");
+		List<String> forTheWarehouse = List.of("stock_get_order", "stock_list_my_reservations", "stock_list_orders",
+				"stock_list_picking_tasks", "stock_search_products");
+
+		assertThat(toolsOf(this.client)).isEqualTo(forEveryone);
+		assertThat(toolsOf(this.orderSystem)).isEqualTo(forOrders);
+		assertThat(toolsOf(clientFor("wendy", Roles.WORKER))).isEqualTo(forTheWarehouse);
+		assertThat(toolsOf(clientFor("sam", Roles.SUPERVISOR))).isEqualTo(forTheWarehouse);
+	}
+
+	/** Otherwise a cache between the assistant and the server can mix up the users. */
+	@Test
+	void listOfToolsMayNotBeSharedBetweenUsers() {
+		listTools(this.client).expectBody().jsonPath("$.result.cacheScope").isEqualTo("private");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "stock_list_orders", "stock_get_order", "stock_list_picking_tasks" })
+	void hiddenToolCannotBeCalledEither(String tool) {
+		String answer = callTool(this.client, tool, "{}").returnResult(String.class).getResponseBody();
+		String answerForNoTool = callTool(this.client, "no_such_tool", "{}").returnResult(String.class)
+			.getResponseBody();
+
+		assertThat(answer).contains("Unknown tool").isEqualTo(answerForNoTool.replace("no_such_tool", tool));
+	}
+
+	private List<String> toolsOf(RestTestClient client) {
+		AtomicReference<List<String>> names = new AtomicReference<>();
+		listTools(client).expectBody()
+			.jsonPath("$.result.tools[*].name")
+			.value(new ParameterizedTypeReference<List<String>>() {
+			}, names::set);
+		return names.get();
 	}
 
 }

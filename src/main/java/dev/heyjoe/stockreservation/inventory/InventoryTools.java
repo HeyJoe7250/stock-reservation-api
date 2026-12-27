@@ -1,20 +1,20 @@
-package dev.heyjoe.stockreservation.mcp;
+package dev.heyjoe.stockreservation.inventory;
 
 import dev.heyjoe.stockreservation.common.PageResponse;
-import dev.heyjoe.stockreservation.inventory.InventoryResponse;
-import dev.heyjoe.stockreservation.inventory.InventoryService;
+import dev.heyjoe.stockreservation.mcp.PageRange;
+import dev.heyjoe.stockreservation.mcp.ToolAnswer;
 
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.stereotype.Component;
 
-/** What an AI assistant can do with the stock, for the user who is logged in. */
+/** The stock, for an AI assistant. */
 @Component
-class StockTools {
+class InventoryTools {
 
 	private final InventoryService inventory;
 
-	StockTools(InventoryService inventory) {
+	InventoryTools(InventoryService inventory) {
 		this.inventory = inventory;
 	}
 

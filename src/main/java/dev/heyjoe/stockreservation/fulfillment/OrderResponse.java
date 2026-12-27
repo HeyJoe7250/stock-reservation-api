@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import org.jspecify.annotations.Nullable;
 
 /** Only the warehouse sees the names of the people who work there. */
 record OrderResponse(UUID id, String externalOrderId, OrderStatus status, Instant createdAt, List<ItemResponse> items,
@@ -21,7 +22,7 @@ record OrderResponse(UUID id, String externalOrderId, OrderStatus status, Instan
 					.toList());
 	}
 
-	record Change(OrderStatus status, Instant at, @JsonInclude(JsonInclude.Include.NON_NULL) String by) {
+	record Change(OrderStatus status, Instant at, @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable String by) {
 	}
 
 }

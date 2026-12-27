@@ -52,7 +52,7 @@ class FulfillmentController {
 			@RequestParam(defaultValue = "0") @Min(0) @Max(1_000_000) int page,
 			@RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
 		Actor reader = Actor.from(caller);
-		return PageResponse.from(this.fulfillment.list(status, page, size, reader),
+		return PageResponse.from(this.fulfillment.list(status, null, page, size, reader),
 				(order) -> OrderResponse.from(order, reader));
 	}
 
