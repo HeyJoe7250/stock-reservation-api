@@ -1,6 +1,7 @@
 import { formatClock } from '@/shared/formatTime';
 import { personName } from '@/shared/personName';
-import type { Change, Order, OrderStatus, Page } from './api';
+import { type Page, pageAfter } from '@/shared/paging';
+import type { Change, Order, OrderStatus } from './api';
 
 export const STEPS = ['RESERVED', 'PICKING', 'PICKED', 'PACKED', 'SHIPPED'] as const satisfies OrderStatus[];
 
@@ -55,15 +56,6 @@ export const PAGE_SIZE = 20;
 /** Undefined means every order. */
 export type Filter = { status?: OrderStatus; page: number };
 
-// More than the server accepts.
-const LAST_PAGE = 1_000_000;
-
-/** The page in the address, which people can change to anything. There it starts at 1, and here at 0. */
-export function readPage(text: string | null) {
-  const page = Math.trunc(Number(text)) - 1;
-  return page > 0 ? Math.min(page, LAST_PAGE) : 0;
-}
-
 /** Work that still has to be done starts with the order that waits longest. */
 export const isOldestFirst = (status?: OrderStatus) => status !== undefined && !isOver({ status });
 
@@ -92,8 +84,6 @@ function nextPage(shown: Order[], page: number, latest: Page<Order>) {
   if (hasMovedFar) return 0;
   return shown.length + fresh.length > PAGE_SIZE ? page : pageAfter(latest);
 }
-
-export const pageAfter = ({ page, totalPages }: Page<Order>) => (page + 1 < totalPages ? page + 1 : undefined);
 
 /**
  * No order leaves the list or moves while you look at it, so nobody opens the wrong one.

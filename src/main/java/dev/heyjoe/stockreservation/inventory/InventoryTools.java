@@ -1,6 +1,7 @@
 package dev.heyjoe.stockreservation.inventory;
 
 import dev.heyjoe.stockreservation.common.PageResponse;
+import dev.heyjoe.stockreservation.mcp.InvalidArgumentException;
 import dev.heyjoe.stockreservation.mcp.PageRange;
 import dev.heyjoe.stockreservation.mcp.ToolAnswer;
 
@@ -27,13 +28,16 @@ class InventoryTools {
 					openWorldHint = false))
 	PageResponse<InventoryResponse> searchProducts(
 			@McpToolParam(required = false,
-					description = "Part of the product name or SKU, for example 'chair'. Leave out for all products.") String text,
+					description = "Words from the product name or SKU, for example 'grey chair'. The order of the words does not matter. Leave out for all products.") String text,
 			@McpToolParam(required = false, description = PageRange.PAGE) Integer page,
 			@McpToolParam(required = false, description = PageRange.SIZE) Integer size) {
 		return ToolAnswer.of(() -> {
 			PageRange range = PageRange.of(page, size);
-			return PageResponse.from(
-					this.inventory.search((text != null) ? text.strip() : "", range.page(), range.size()),
+			String wanted = (text != null) ? text : "";
+			if (wanted.length() > InventoryService.MAX_SEARCH) {
+				throw new InvalidArgumentException("text may have at most " + InventoryService.MAX_SEARCH + " characters.");
+			}
+			return PageResponse.from(this.inventory.search(wanted, false, range.page(), range.size()),
 					InventoryResponse::from);
 		});
 	}

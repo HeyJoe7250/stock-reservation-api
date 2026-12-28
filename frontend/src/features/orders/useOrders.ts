@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@/features/auth/api';
+import { pageAfter } from '@/shared/paging';
 import { useLiveQuery } from '@/shared/useLiveQuery';
 import { changeOrder, getOrder, getOrders, type Order } from './api';
 import {
-  continueList, type Filter, hasLeft, isOldestFirst, isOver, type OrderList, PAGE_SIZE, pageAfter,
+  continueList, type Filter, hasLeft, isOldestFirst, isOver, type OrderList, PAGE_SIZE,
 } from './orders';
 
 /** Everything about orders. Refresh it after a change. */

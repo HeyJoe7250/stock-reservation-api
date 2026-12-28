@@ -1,9 +1,18 @@
 import type { Product, Reservation } from './api';
 
-const LOW_STOCK = 2;
+/** Everything about stock and reservations. Refresh it after a change. */
+export const STOCK = ['stock'];
 
-export const isLow = (product: Product) =>
-  product.availableQuantity > 0 && product.availableQuantity <= LOW_STOCK;
+/** Fills whole rows with 2, 3, 4 or 6 products beside each other. */
+export const PAGE_SIZE = 24;
+
+/** The server accepts no longer text. */
+export const MAX_SEARCH = 100;
+
+export type ProductFilter = { search: string; lowOnly: boolean; page: number };
+
+export const isSameFilter = (a: ProductFilter, b: ProductFilter) =>
+  a.search === b.search && a.lowOnly === b.lowOnly && a.page === b.page;
 
 export const units = (count: number) => (count === 1 ? '1 unit' : `${count} units`);
 
@@ -21,22 +30,6 @@ export const byEnd = (reservations: Reservation[]) =>
   reservations.toSorted((a, b) => endOf(a) - endOf(b));
 
 const endOf = ({ expiresAt }: Reservation) => (expiresAt ? Date.parse(expiresAt) : Infinity);
-
-type Filters = {
-  search: string;
-  lowOnly: boolean;
-  /** Products that stay in the list, whatever the filters say. */
-  keep: string[];
-};
-
-export function findProducts(products: Product[], { search, lowOnly, keep }: Filters) {
-  const text = search.trim().toLowerCase();
-  return products.filter(
-    (product) =>
-      keep.includes(product.sku) ||
-      ((!lowOnly || isLow(product)) && `${product.name} ${product.sku}`.toLowerCase().includes(text)),
-  );
-}
 
 /** Why the server refused, looking at the stock that is left now. */
 export function explainRefusal(asked: number, available: number) {

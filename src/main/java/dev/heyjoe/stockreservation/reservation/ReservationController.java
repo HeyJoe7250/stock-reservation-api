@@ -2,9 +2,11 @@ package dev.heyjoe.stockreservation.reservation;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import dev.heyjoe.stockreservation.common.StrictUuid;
+import dev.heyjoe.stockreservation.inventory.InventoryService;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
@@ -28,28 +30,33 @@ class ReservationController {
 
 	private final ReservationService reservations;
 
-	ReservationController(ReservationService reservations) {
+	private final InventoryService inventory;
+
+	ReservationController(ReservationService reservations, InventoryService inventory) {
 		this.reservations = reservations;
+		this.inventory = inventory;
 	}
 
 	@PostMapping
 	ResponseEntity<ReservationResponse> create(@AuthenticationPrincipal Jwt user,
 			@RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey,
 			@Valid @RequestBody CreateReservationRequest request) {
+		// Before reserving, so nothing can fail once the stock is taken.
+		Map<String, String> names = this.inventory.names(List.of(request.sku()));
 		Reservation reservation = this.reservations.reserve(user.getSubject(), parse(idempotencyKey),
 				request.sku(), request.quantity());
 		return ResponseEntity.created(URI.create("/reservations/" + reservation.getId()))
-			.body(ReservationResponse.from(reservation));
+			.body(ReservationResponse.from(reservation, names));
 	}
 
 	@GetMapping
 	List<ReservationResponse> listActive(@AuthenticationPrincipal Jwt user) {
-		return this.reservations.listActive(user.getSubject()).stream().map(ReservationResponse::from).toList();
+		return ReservationResponse.from(this.reservations.listActive(user.getSubject()), this.inventory);
 	}
 
 	@GetMapping("/{id}")
 	ReservationResponse get(@AuthenticationPrincipal Jwt user, @PathVariable UUID id) {
-		return ReservationResponse.from(this.reservations.get(id, user.getSubject()));
+		return ReservationResponse.from(this.reservations.get(id, user.getSubject()), this.inventory);
 	}
 
 	@DeleteMapping("/{id}")

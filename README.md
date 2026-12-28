@@ -76,7 +76,7 @@ Log in as `alice` / `alice` and ask something like "Reserve two wireless mice fo
 
 | Request | Result |
 |---|---|
-| `GET /inventory` | All products with their total and available stock |
+| `GET /inventory?search=blue%20mug` | Products with their total and available stock, sorted by SKU, in pages. Leave out `search` to get all of them, and add `lowStock=true` for those that are almost sold out |
 | `GET /inventory/{sku}` | One product |
 | `POST /reservations` with `{"sku":"SKU-001","quantity":2}` | 201, or 409 if there is not enough stock |
 | `GET /reservations` | Your active reservations, newest first |
@@ -200,7 +200,7 @@ npm run evals
 ```
 
 - `conformance` runs the official tests of the MCP specification. [`expected-failures.yml`](mcp-tests/conformance/expected-failures.yml) lists the ones that cannot pass here, and why. The last line of the output gives the result.
-- `evals` asks a small Claude model [questions](mcp-tests/evals/questions.js) and checks which tools it uses and what it answers. It needs Claude Code with your own login, and costs a few cents. It places the sample order `EVAL-1`.
+- `evals` asks a small Claude model [tricky questions](mcp-tests/evals/questions/index.js), checks which tools it uses and what it answers, and gives a score. It asks every question three times, because an assistant does not always do the same. It needs Claude Code with your own login, takes about five minutes and costs about 30 cents. It places two sample orders, `EVAL-1` and `EVAL-2`, and uses Bob, who may not have reservations yet. For a part of the questions: `npm run evals -- box`.
 
 GitHub runs the Java and user interface tests on every push to `main` and on pull requests.
 

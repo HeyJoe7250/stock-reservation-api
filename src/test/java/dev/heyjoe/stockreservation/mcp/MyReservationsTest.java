@@ -19,8 +19,8 @@ class MyReservationsTest extends McpTest {
 			.expectBody()
 			.json("""
 					{"result":{"isError":false,"structuredContent":{"items":[
-					  {"id":"%s","sku":"LAST-ONE","quantity":1,"status":"ACTIVE"},
-					  {"id":"%s","sku":"SKU-001","quantity":2,"status":"ACTIVE"}]}}}
+					  {"id":"%s","sku":"LAST-ONE","name":"Product LAST-ONE","quantity":1,"status":"ACTIVE"},
+					  {"id":"%s","sku":"SKU-001","name":"Product SKU-001","quantity":2,"status":"ACTIVE"}]}}}
 					""".formatted(second, first))
 			.jsonPath("$.result.structuredContent.items[0].expiresAt")
 			.isNotEmpty();

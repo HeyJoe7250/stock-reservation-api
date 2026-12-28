@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw/http';
 import { readToken } from '@/features/auth/token';
 import type { NewReservation, Product, Reservation } from '@/features/stock/api';
-import { FakeWarehouse } from './fakeWarehouse';
+import { FakeWarehouse, pageOf } from './fakeWarehouse';
 
 const HOLD_FOR_MS = 15 * 60_000;
 
@@ -14,6 +14,11 @@ const ROLES: Record<string, string> = { wendy: 'warehouse-worker', sam: 'warehou
 const tokenFor = (username: string) =>
   `.${btoa(JSON.stringify({ preferred_username: username, roles: [ROLES[username] ?? 'customer'] }))}.`;
 
+const withLowStock = (product: Omit<Product, 'lowStock'>): Product => ({
+  ...product,
+  lowStock: product.availableQuantity === 1 || product.availableQuantity === 2,
+});
+
 const userOf = (request: Request) => {
   const token = request.headers.get('Authorization')?.replace('Bearer ', '');
   return token ? readToken(token).username : '';
@@ -21,7 +26,7 @@ const userOf = (request: Request) => {
 
 /** Answers the app's requests like the real API and Keycloak do. Passwords are the same as the username. */
 export class FakeApi {
-  products: Product[] = [
+  products: Omit<Product, 'lowStock'>[] = [
     { sku: 'SKU-001', name: 'Mechanical keyboard', totalQuantity: 5, availableQuantity: 5 },
     { sku: 'SKU-002', name: 'Wireless mouse', totalQuantity: 25, availableQuantity: 25 },
     { sku: 'SKU-003', name: 'Limited edition monitor', totalQuantity: 1, availableQuantity: 1 },
@@ -47,10 +52,20 @@ export class FakeApi {
 
     http.all('*', ({ request }) => (!userOf(request) || this.loginsExpired ? status(401) : undefined)),
 
-    http.get('/inventory', () => HttpResponse.json(this.products)),
+    http.get('/inventory', ({ request }) => {
+      const query = new URL(request.url).searchParams;
+      const words = (query.get('search') ?? '').toLowerCase().split(/[\s,]+/);
+      const found = this.products
+        .map(withLowStock)
+        .filter(({ sku, name }) => words.every((word) => `${name} ${sku}`.toLowerCase().includes(word)))
+        .filter(({ lowStock }) => lowStock || query.get('lowStock') !== 'true');
+      return HttpResponse.json(pageOf(found, query));
+    }),
+
+    http.get('/inventory/:sku', ({ params }) => HttpResponse.json(withLowStock(this.find(String(params.sku))))),
 
     http.get('/reservations', ({ request }) =>
-      HttpResponse.json(this.reservations.filter((r) => r.owner === userOf(request) && r.status === 'ACTIVE')),
+      HttpResponse.json(this.reservationsOf(userOf(request))),
     ),
 
     http.post<never, Omit<NewReservation, 'key'>>('/reservations', async ({ request }) => {
@@ -81,6 +96,7 @@ export class FakeApi {
     const reservation: Reservation & { owner: string } = {
       id,
       sku,
+      name: product.name,
       quantity,
       status: 'ACTIVE',
       createdAt: new Date().toISOString(),
@@ -90,6 +106,8 @@ export class FakeApi {
     this.reservations.unshift(reservation);
     return reservation;
   }
+
+  reservationsOf = (owner: string) => this.reservations.filter((r) => r.owner === owner && r.status === 'ACTIVE');
 
   private releaseAs(owner: string, id: string) {
     const reservation = this.reservations.find((r) => r.id === id && r.owner === owner);

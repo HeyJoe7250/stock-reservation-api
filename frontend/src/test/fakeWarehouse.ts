@@ -144,7 +144,7 @@ const asSeenBy = (username: string, { id, order, status, worker }: StoredTask): 
   items: order.items,
 });
 
-function pageOf<Item>(items: Item[], query: URLSearchParams) {
+export function pageOf<Item>(items: Item[], query: URLSearchParams) {
   const page = Number(query.get('page') ?? 0);
   const size = Number(query.get('size') ?? 20);
   return {

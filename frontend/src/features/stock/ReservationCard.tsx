@@ -5,19 +5,18 @@ import type { Reservation } from './api';
 import styles from './ReservationCard.module.css';
 import { units } from './stock';
 import { TimeRing } from './TimeRing';
-import { useRelease } from './useStock';
+import { useRelease } from './useReservations';
 
 type Props = {
   session: Session;
   reservation: Reservation;
-  name: string;
   now: number;
   isDown: boolean;
   onReleased: (message: string) => void;
 };
 
-export function ReservationCard({ session, reservation, name, now, isDown, onReleased }: Props) {
-  const { sku, quantity, createdAt, expiresAt } = reservation;
+export function ReservationCard({ session, reservation, now, isDown, onReleased }: Props) {
+  const { sku, name, quantity, createdAt, expiresAt } = reservation;
   const release = useRelease(session, () => onReleased(`Released ${quantity} × ${name}`));
   const label = release.isPending ? 'Releasing' : 'Release';
 

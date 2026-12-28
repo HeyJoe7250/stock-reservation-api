@@ -10,6 +10,9 @@ import jakarta.persistence.Id;
 @Entity
 public class Inventory {
 
+	/** With this many units or fewer, a product is almost sold out. */
+	static final int LOW_STOCK = 2;
+
 	@Id
 	private String sku;
 
@@ -36,6 +39,10 @@ public class Inventory {
 
 	public int getAvailableQuantity() {
 		return this.availableQuantity;
+	}
+
+	boolean isLow() {
+		return this.availableQuantity > 0 && this.availableQuantity <= LOW_STOCK;
 	}
 
 }

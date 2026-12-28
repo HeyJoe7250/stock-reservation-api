@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw/http';
 import { describe, expect, vi } from 'vitest';
 import {
@@ -62,6 +62,49 @@ describe('reserving', () => {
 
     await expectText('You got the last one');
     await expectAnnounced('Reserved 1 × Limited edition monitor');
+  });
+
+  test('your units and the stock change at the same moment', async ({ openStock, press }) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await openStock();
+    let answer = () => {};
+    const slow = new Promise<void>((resolve) => { answer = resolve; });
+    server.use(http.get('/reservations', () => slow));
+    await press('Reserve 1 Limited edition monitor');
+    // The products are not slow, so they are there long before this.
+    await vi.advanceTimersByTimeAsync(1000);
+    await expectStock('1 available, 0 yours, 0 taken');
+
+    answer();
+    await expectStock('0 available, 1 yours, 0 taken');
+  });
+
+  test('two reservations close together both wait for the new stock', async ({ api, openStock, press }) => {
+    await openStock();
+    let first = () => {};
+    let second = () => {};
+    const slow = [
+      new Promise<void>((resolve) => { first = resolve; }),
+      new Promise<void>((resolve) => { second = resolve; }),
+    ];
+    server.use(http.post('/reservations', () => slow[0], { once: true }));
+    await press('Reserve 1 Limited edition monitor');
+    server.use(http.post('/reservations', () => slow[1], { once: true }));
+    await press('Reserve 1 Wireless mouse');
+    api.reserveAs('bob', 'SKU-003', 1);
+    let stock = () => {};
+    const slowStock = new Promise<void>((resolve) => { stock = resolve; });
+    server.use(http.get('/inventory', () => slowStock));
+    first();
+    second();
+    // Both are answered, but the new stock is not there yet.
+    await waitFor(() => expect(api.reservationsOf('alice')).toHaveLength(1));
+    expect(button('Reserving 1 Limited edition monitor')).toBeInTheDocument();
+    expect(button('Reserving 1 Wireless mouse')).toBeInTheDocument();
+
+    stock();
+    await expectText('Someone else reserved the last one just before you. You did not get it.');
+    await expectStock('24 available, 1 yours, 0 taken');
   });
 
   test('losing the race for the last unit shows a message and the new stock', async ({ api, openStock, press }) => {
@@ -146,13 +189,13 @@ describe('reserving', () => {
     await expectText(NO_ANSWER);
     expect(button('More: Wireless mouse')).toBeDisabled();
     await user.type(screen.getByRole('searchbox'), 'keyboard');
-    expect(products().getAllByRole('listitem')).toHaveLength(2);
+    await waitFor(() => expect(products().getAllByRole('listitem')).toHaveLength(2));
 
     await press('Reserve 1 Wireless mouse');
     await expectAnnounced('Reserved 1 × Wireless mouse');
     await expectStock('24 available, 1 yours, 0 taken');
     await user.type(screen.getByRole('searchbox'), 's');
-    expect(products().queryByText('Wireless mouse')).not.toBeInTheDocument();
+    await waitFor(() => expect(products().queryByText('Wireless mouse')).not.toBeInTheDocument());
   });
 
   test('a search does not hide that a request on its way was refused', async ({ api, openStock, press, user }) => {
@@ -162,6 +205,7 @@ describe('reserving', () => {
     server.use(http.post('/reservations', () => slow));
     await press('Reserve 1 Limited edition monitor');
     await user.type(screen.getByRole('searchbox'), 'keyboard');
+    await waitFor(() => expect(products().queryByText('Wireless mouse')).not.toBeInTheDocument());
     expect(button('Reserving 1 Limited edition monitor')).toHaveAttribute('aria-disabled', 'true');
 
     api.reserveAs('bob', 'SKU-003', 1);

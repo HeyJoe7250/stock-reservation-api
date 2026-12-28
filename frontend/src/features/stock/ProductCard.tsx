@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useState } from 'react';
 import { StockBar } from '@/components/StockBar';
 import type { Session } from '@/features/auth/api';
 import { ApiError } from '@/shared/http';
@@ -8,16 +8,14 @@ import { useKeepFocus } from '@/shared/useKeepFocus';
 import type { Product } from './api';
 import styles from './ProductCard.module.css';
 import { ReserveForm } from './ReserveForm';
-import { explainRefusal, isLow } from './stock';
-import { useReserve } from './useStock';
+import { explainRefusal } from './stock';
+import { useReserve } from './useReservations';
 
 type Props = {
   session: Session;
   product: Product;
   yours: number;
   isDown: boolean;
-  /** Tells whether a request is on its way or was never answered. */
-  onBusy: (sku: string, isBusy: boolean) => void;
   /** Called before the request is sent. */
   onReserve: (sku: string) => void;
   onReserved: (message: string) => void;
@@ -25,8 +23,8 @@ type Props = {
 
 // Memo: with hundreds of products, only the cards that changed are drawn again.
 export const ProductCard = memo(function ProductCard(props: Props) {
-  const { session, product, yours, isDown, onBusy, onReserve, onReserved } = props;
-  const { sku, name, totalQuantity: total, availableQuantity: available } = product;
+  const { session, product, yours, isDown, onReserve, onReserved } = props;
+  const { sku, name, totalQuantity: total, availableQuantity: available, lowStock } = product;
   const { reserving, request, isWaiting } = useReserve(session, sku, ({ quantity }) =>
     onReserved(`Reserved ${quantity} × ${name}`),
   );
@@ -41,9 +39,6 @@ export const ProductCard = memo(function ProductCard(props: Props) {
 
   // The form disappears with the last unit. Keep the keyboard focus in this card.
   const keepFocus = useKeepFocus<HTMLDivElement>();
-
-  const isBusy = request !== null;
-  useEffect(() => onBusy(sku, isBusy), [onBusy, sku, isBusy]);
 
   function changeAmount(newAmount: string) {
     setAmount(newAmount);
@@ -82,7 +77,7 @@ export const ProductCard = memo(function ProductCard(props: Props) {
       <div className={styles.facts}>
         <p className="small muted">{sku}</p>
         <p className={styles.tags}>
-          {isLow(product) && <span className={styles.low}>Low stock</span>}
+          {lowStock && <span className={styles.low}>Low stock</span>}
           {yours > 0 && <span className={styles.yours}>{yours} yours</span>}
         </p>
       </div>

@@ -23,7 +23,8 @@ class SearchProductsTest extends McpTest {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "chair, CH-1", "CHAIR, CH-1", "ch-, CH-1", "'  chair ', CH-1", "50%, HALF", "a_b, UNDER" })
+	@CsvSource({ "chair, CH-1", "CHAIR, CH-1", "ch-, CH-1", "'  chair ', CH-1", "50%, HALF", "a_b, UNDER",
+			"chair office, CH-1", "'CHAIR, office', CH-1", "ch-1 chair, CH-1" })
 	void findsPartOfTheNameOrSku(String text, String sku) {
 		addProduct("CH-1", "Office chair");
 		addProduct("HALF", "Desk 50% bigger");
@@ -70,6 +71,12 @@ class SearchProductsTest extends McpTest {
 			"page, 1000001, page must be from 0 to 1000000." })
 	void wrongArgumentTellsTheAssistantWhatToCorrect(String argument, String value, String message) {
 		expectToolError(search("{\"%s\":%s}".formatted(argument, value))).contains(message);
+	}
+
+	@Test
+	void tooLongTextIsRefused() {
+		expectToolError(search("{\"text\":\"%s\"}".formatted("a".repeat(101))))
+			.contains("text may have at most 100 characters.");
 	}
 
 	@Test

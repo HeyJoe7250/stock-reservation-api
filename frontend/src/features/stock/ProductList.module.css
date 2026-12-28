@@ -1,10 +1,8 @@
-.tools { position: sticky; z-index: 2; top: 0; padding: 20px var(--edge) 14px; display: flex; align-items: center; gap: 10px; background: var(--surface); }
-.legend { margin-left: auto; }
-.products { padding: 6px var(--edge) 40px; display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 16px; --ghost-height: 178px; --ghost-gap: 0; }
+.products { padding: 6px var(--edge) 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 16px; --ghost-height: 178px; --ghost-gap: 0; }
 .products:empty { display: none; }
+.pages { padding: 0 calc(var(--edge) - 12px) 40px; }
 
 @media (max-width: 919px) {
-  .tools { padding: 16px var(--edge) 12px; }
-  .legend { display: none; }
-  .products { padding-bottom: 28px; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .products { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .pages { padding: 0 var(--edge) 28px; }
 }

@@ -1,6 +1,7 @@
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@/features/auth/api';
-import { changeOrder, getOrder, getOrders, type Page } from '@/features/orders/api';
+import { changeOrder, getOrder, getOrders } from '@/features/orders/api';
+import type { Page } from '@/shared/paging';
 import { changeTo, lastChange } from '@/features/orders/orders';
 import { isConflict } from '@/shared/http';
 import { personName } from '@/shared/personName';

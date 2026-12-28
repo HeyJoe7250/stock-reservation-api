@@ -1,86 +1,64 @@
-import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@/features/auth/api';
-import { isUnanswered } from '@/shared/http';
-import { newUuid } from '@/shared/newUuid';
+import type { Page } from '@/shared/paging';
 import { useLiveQuery } from '@/shared/useLiveQuery';
-import { getStock, type NewReservation, release, type Reservation, reserve } from './api';
+import { getProduct, getProducts, getReservations, type Product, type Reservation } from './api';
+import { PAGE_SIZE, type ProductFilter, STOCK } from './stock';
 
-const STOCK = ['stock'];
-const REQUESTS = ['reserve-requests'];
+/** What the page shows. While the next one is loading, `filter` is still the one before. */
+export type Stock = { filter: ProductFilter; products: Page<Product>; reservations: Reservation[] };
 
-/** When it is not waiting, it never got an answer. */
-type Request = { asked: NewReservation; isWaiting: boolean };
-const NONE: Record<string, Request | null> = {};
+/** Products that stay in the list, also when the filter does not find them. It can change while a page is loading. */
+export type Keep = { readonly current: ReadonlySet<string> };
 
-export function useStock(session: Session) {
-  const { data: stock, ...rest } = useLiveQuery({
-    queryKey: STOCK,
-    queryFn: ({ signal }) => getStock(session, signal),
-  });
-  return { stock, ...rest };
-}
-
-/**
- * The request for this product that has no answer yet, or never got one. It is not kept in the page, because someone can
- * open another page and come back.
- */
-function useRequest(sku: string) {
+/** One page of products and your reservations. They are loaded together, so both change on screen at the same moment. */
+export function useStock(session: Session, filter: ProductFilter, keep: Keep) {
+  const queryKey = [...STOCK, 'products', filter];
   const client = useQueryClient();
-  const { data: request } = useQuery({
-    queryKey: REQUESTS,
-    queryFn: skipToken,
-    initialData: NONE,
-    gcTime: Infinity,
-    select: (requests) => requests[sku] ?? null,
-  });
-  const change = (update: (now: Request | null) => Request | null) =>
-    client.setQueryData<typeof NONE>(REQUESTS, (all) => ({ ...all, [sku]: update(all?.[sku] ?? null) }));
-  return {
-    request,
-    send: (asked: NewReservation) => void change(() => ({ asked, isWaiting: true })),
-    stopWaiting: () => void change((now) => now && { ...now, isWaiting: false }),
-    forget: () => void change(() => null),
-  };
-}
-
-/** Stays waiting until the new stock is loaded too, also when it fails. */
-export function useReserve(session: Session, sku: string, onReserved: (request: NewReservation) => void) {
-  const refreshStock = useRefreshStock();
-  const { request, send, stopWaiting, forget } = useRequest(sku);
-
-  const reserving = useMutation({
-    onMutate: send,
-    mutationFn: async (asked: NewReservation) => {
-      const reservation = await reserve(session, asked);
-      if (reservation.status !== 'ACTIVE') {
-        // An earlier try did work, but that reservation has ended since. Reserving again needs a new key.
-        const again = { ...asked, key: newUuid() };
-        send(again);
-        await reserve(session, again);
-      }
+  return useLiveQuery({
+    queryKey,
+    queryFn: async ({ signal }): Promise<Stock> => {
+      const shownPage = client.getQueryData<Stock>(queryKey)?.products.page;
+      const [products, reservations] = await Promise.all([
+        loadPage(session, filter, shownPage, keep, signal),
+        getReservations(session, signal),
+      ]);
+      return { filter, products: await addKept(session, products, keep, signal), reservations };
     },
-    onSuccess: (_, asked) => onReserved(asked),
-    onSettled: async (_, error) => {
-      await refreshStock();
-      // The server may have done it without us hearing about it. Sending exactly the same again is safe.
-      if (error && isUnanswered(error)) stopWaiting();
-      else forget();
-    },
-  });
-  return { reserving, request, isWaiting: reserving.isPending || request?.isWaiting === true };
-}
-
-/** Stays pending until the new stock is loaded too, also when it fails. */
-export function useRelease(session: Session, onReleased: () => void) {
-  const refreshStock = useRefreshStock();
-  return useMutation({
-    mutationFn: ({ id }: Reservation) => release(session, id),
-    onSuccess: onReleased,
-    onSettled: refreshStock,
+    keepLast: true,
+    // A page that is opened again must not show the stock of before.
+    gcTime: 0,
   });
 }
 
-function useRefreshStock() {
-  const client = useQueryClient();
-  return () => client.invalidateQueries({ queryKey: STOCK });
+/** @param shownPage the page that is on screen already */
+async function loadPage(
+  session: Session, { search, lowOnly, page }: ProductFilter, shownPage: number | undefined, keep: Keep, signal: AbortSignal,
+): Promise<Page<Product>> {
+  const getPage = (number: number) =>
+    getProducts(session, { search, lowStock: lowOnly, page: number, size: PAGE_SIZE }, signal);
+  const latest = await getPage(page);
+  // An old link can point to a page that is gone. But reserving the only product on a page must not open another one.
+  const showsKept = shownPage === page && keep.current.size > 0;
+  const isGone = latest.items.length === 0 && latest.totalPages > 0 && !showsKept;
+  return isGone ? getPage(latest.totalPages - 1) : latest;
+}
+
+/** Looks at `keep` as late as possible, because someone can reserve a product until the new page is there. */
+async function addKept(session: Session, found: Page<Product>, keep: Keep, signal: AbortSignal): Promise<Page<Product>> {
+  const missing = [...keep.current].filter((sku) => found.items.every((product) => product.sku !== sku));
+  if (missing.length === 0) {
+    return found;
+  }
+  const kept = await Promise.all(missing.map((sku) => getProduct(session, sku, signal)));
+  const items = [...found.items, ...kept].toSorted((a, b) => (a.sku < b.sku ? -1 : 1));
+  // Someone may have reserved another one since.
+  return addKept(session, { ...found, items }, keep, signal);
+}
+
+export function useLowStockCount(session: Session) {
+  return useLiveQuery({
+    queryKey: [...STOCK, 'low-count'],
+    queryFn: async ({ signal }) => (await getProducts(session, { lowStock: true, size: 1 }, signal)).totalItems,
+  });
 }

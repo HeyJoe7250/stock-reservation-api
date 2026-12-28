@@ -1,4 +1,5 @@
 import { type Session, requestAs } from '@/features/auth/api';
+import { type Page, toQuery } from '@/shared/paging';
 
 export type OrderStatus = 'RESERVED' | 'PICKING' | 'PICKED' | 'PACKED' | 'SHIPPED' | 'CANCELLED';
 
@@ -18,16 +19,10 @@ export type Order = {
   history: Change[];
 };
 
-export type Page<Item> = { items: Item[]; page: number; totalPages: number; totalItems: number };
-
 type OrdersToGet = { status?: OrderStatus; newestFirst?: boolean; page?: number; size: number };
 
 export async function getOrders(session: Session, wanted: OrdersToGet, signal?: AbortSignal): Promise<Page<Order>> {
-  const query = new URLSearchParams();
-  for (const [name, value] of Object.entries(wanted)) {
-    if (value !== undefined) query.set(name, String(value));
-  }
-  return (await requestAs(session, `/fulfillment/orders?${query}`, { signal })).json();
+  return (await requestAs(session, `/fulfillment/orders?${toQuery(wanted)}`, { signal })).json();
 }
 
 /** @param id can come from the address, so it can be anything */

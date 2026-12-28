@@ -1,5 +1,6 @@
 import { type Session, requestAs } from '@/features/auth/api';
-import type { OrderItem, Page } from '@/features/orders/api';
+import type { OrderItem } from '@/features/orders/api';
+import type { Page } from '@/shared/paging';
 
 /** The picking of one order. `createdAt` is when the order came in. */
 export type Task = {

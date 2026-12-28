@@ -9,7 +9,7 @@ import { OrderDetails } from '@/features/orders/OrderDetails';
 import { OrderFlow } from '@/features/orders/OrderFlow';
 import { OrderList } from '@/features/orders/OrderList';
 import { OrderPages } from '@/features/orders/OrderPages';
-import { ALL_STATUSES, countOrders, hasLeft, NOT_SHIPPED, readPage } from '@/features/orders/orders';
+import { ALL_STATUSES, countOrders, hasLeft, NOT_SHIPPED } from '@/features/orders/orders';
 import { OrderTools } from '@/features/orders/OrderTools';
 import { StatusPill } from '@/features/orders/StatusPill';
 import { useOpenOrder } from '@/features/orders/useOpenOrder';
@@ -19,6 +19,7 @@ import { PageLayout } from '@/layouts/PageLayout';
 import { SplitLayout } from '@/layouts/SplitLayout';
 import { ORDERS } from '@/pages';
 import { changeQuery, useAddress } from '@/shared/address';
+import { readPage } from '@/shared/paging';
 import { scrollToTop } from '@/shared/scrollToTop';
 import { useBriefly } from '@/shared/useBriefly';
 

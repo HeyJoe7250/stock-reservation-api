@@ -46,19 +46,22 @@ class ReservationTools {
 					openWorldHint = false))
 	MyReservations listMine() {
 		return ToolAnswer.of(() -> new MyReservations(
-				this.reservations.listActive(currentUser()).stream().map(ReservationResponse::from).toList()));
+				ReservationResponse.from(this.reservations.listActive(currentUser()), this.inventory)));
 	}
 
 	@McpTool(name = "stock_reserve_product", title = "Reserve a product", description = """
-			Reserves units of one product for the current user, for a limited time. \
-			The user is asked to confirm first. \
+			Reserves units of one product for the current user, for a short time. That time cannot be made longer. \
+			Do not guess: ask the user first when it is not clear how many single units they want \
+			(a negative number, a fraction, boxes or packs), or when the name and the SKU they gave are different products. \
+			Make one call for each product, with the total. \
+			The user is asked to confirm. \
 			Every confirmed call makes a new reservation.""",
 			requiredCapabilities = McpClientCapability.ELICITATION_FORM,
 			annotations = @McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = false, idempotentHint = false,
 					openWorldHint = false))
 	CallToolOutcome reserve(McpModernRequestContext request,
 			@McpToolParam(description = "The exact SKU, for example 'SKU-001'. Use stock_search_products to find it.") String sku,
-			@McpToolParam(description = "How many units, at least 1.") Integer quantity) {
+			@McpToolParam(description = "How many single units, at least 1. Never change what the user said to make it fit.") Integer quantity) {
 		return ToolAnswer.of(() -> {
 			if (quantity == null || quantity < 1) {
 				throw new InvalidArgumentException("quantity must be 1 or more.");
@@ -94,7 +97,8 @@ class ReservationTools {
 	}
 
 	@McpTool(name = "stock_release_reservation", title = "Release a reservation", description = """
-			Ends one reservation of the current user and puts its units back into stock. \
+			Ends one whole reservation of the current user and puts its units back into stock. \
+			It cannot release a part of it, or the stock of an order. \
 			The user is asked to confirm first. \
 			It cannot be undone, and someone else can take the units.""",
 			requiredCapabilities = McpClientCapability.ELICITATION_FORM,

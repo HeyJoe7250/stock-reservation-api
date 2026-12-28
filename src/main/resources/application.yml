@@ -54,6 +54,8 @@ spring:
         instructions: >-
           Looks up stock, reservations and orders of a warehouse.
           Reserves stock for the user and releases it, after the user confirms.
+          A reservation ends by itself after ${reservations.hold-for} (m is minutes), and its units go back into stock.
+          Tell this to a user who needs the units for longer.
         capabilities: # Only tools, and they never change while the server runs
           completion: false
           prompt: false

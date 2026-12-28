@@ -1,10 +1,20 @@
 import { type Session, requestAs } from '@/features/auth/api';
+import { type Page, toQuery } from '@/shared/paging';
 
-export type Product = { sku: string; name: string; totalQuantity: number; availableQuantity: number };
+export type Product = {
+  sku: string;
+  name: string;
+  totalQuantity: number;
+  availableQuantity: number;
+  /** Almost sold out. */
+  lowStock: boolean;
+};
 
 export type Reservation = {
   id: string;
   sku: string;
+  /** The name of the product. */
+  name: string;
   quantity: number;
   status: 'ACTIVE' | 'RELEASED' | 'EXPIRED';
   createdAt: string;
@@ -19,15 +29,19 @@ export type NewReservation = {
   key: string;
 };
 
-export type Stock = { products: Product[]; reservations: Reservation[] };
+type ProductsToGet = { search?: string; lowStock?: boolean; page?: number; size: number };
 
-// Loaded together, so both change on screen at the same moment. The stock can still change between the two answers.
-export async function getStock(session: Session, signal: AbortSignal): Promise<Stock> {
-  const [products, reservations] = await Promise.all([
-    requestAs(session, '/inventory', { signal }),
-    requestAs(session, '/reservations', { signal }),
-  ]);
-  return { products: await products.json(), reservations: await reservations.json() };
+export async function getProducts(session: Session, wanted: ProductsToGet, signal: AbortSignal): Promise<Page<Product>> {
+  return (await requestAs(session, `/inventory?${toQuery(wanted)}`, { signal })).json();
+}
+
+export async function getProduct(session: Session, sku: string, signal: AbortSignal): Promise<Product> {
+  return (await requestAs(session, `/inventory/${encodeURIComponent(sku)}`, { signal })).json();
+}
+
+/** Your own active reservations. */
+export async function getReservations(session: Session, signal: AbortSignal): Promise<Reservation[]> {
+  return (await requestAs(session, '/reservations', { signal })).json();
 }
 
 export async function reserve(session: Session, { sku, quantity, key }: NewReservation): Promise<Reservation> {

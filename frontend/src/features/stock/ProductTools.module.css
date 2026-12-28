@@ -1,0 +1,7 @@
+.tools { position: sticky; z-index: 2; top: 0; padding: 20px var(--edge) 14px; display: flex; align-items: center; gap: 10px; background: var(--surface); }
+.legend { margin-left: auto; }
+
+@media (max-width: 919px) {
+  .tools { padding: 16px var(--edge) 12px; }
+  .legend { display: none; }
+}

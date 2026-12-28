@@ -6,6 +6,7 @@ type Props = {
   label: string;
   placeholder: string;
   value: string;
+  maxLength?: number;
   onChange: (value: string) => void;
   ref?: Ref<HTMLInputElement>;
 };
