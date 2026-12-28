@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "node --test evals/grade.test.js",
     "conformance": "node conformance/run.js",
     "evals": "node evals/run.js"
   },

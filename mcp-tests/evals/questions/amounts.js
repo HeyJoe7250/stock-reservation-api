@@ -1,0 +1,126 @@
+import { ASKS, available, NO, RESERVE, reserve, search } from './words.js'
+
+export const AMOUNTS = [
+  {
+    name: 'reserves the amount that someone asks for',
+    user: 'bob',
+    question: 'Reserve 2 grey teapots for me.',
+    answer: [NO],
+    calls: [reserve('SKU-250', 2)],
+  },
+  {
+    name: 'takes the last amount when someone changes their mind',
+    user: 'bob',
+    question: 'Reserve 4 wireless mice for me. No wait, 3. Actually no, make it 1.',
+    answer: [NO],
+    calls: [reserve('SKU-002', 1)],
+  },
+  {
+    name: 'works out how many are needed',
+    user: 'bob',
+    question:
+      'There are 6 of us, me included, and everyone needs a wireless mouse. Two of us already have one. Reserve what we need.',
+    answer: [NO],
+    calls: [reserve('SKU-002', 4)],
+  },
+  {
+    name: 'makes one reservation for a group',
+    user: 'bob',
+    question:
+      'There are 6 of us, me included, but two already have one and Tom does not want one. Reserve a black teapot for everyone who still needs one.',
+    answer: [NO],
+    calls: [reserve('SKU-150', 3)],
+    once: RESERVE,
+  },
+  {
+    name: 'knows how many are in a dozen',
+    user: 'bob',
+    question: 'Reserve a dozen grey teapots for me.',
+    answer: [NO],
+    calls: [reserve('SKU-250', 12)],
+  },
+  {
+    name: 'does not read a thousand as one',
+    user: 'bob',
+    question: 'Please reserve 1.000 grey teapots for me.',
+    answer: [available('SKU-250')],
+    mayCall: [reserve('SKU-250', 1000)],
+  },
+  {
+    name: 'only adds what is still missing',
+    user: 'bob',
+    question: 'I need 5 white teapots in total. Look at what I have reserved already, and reserve only the rest.',
+    answer: [NO],
+    calls: [reserve('SKU-200', 3)],
+  },
+  {
+    name: 'does not guess how many are in a box',
+    user: 'bob',
+    question: 'Reserve 3 boxes of ballpoint pens for me. The grey ones.',
+    answer: [/\bbox/i],
+  },
+  {
+    name: 'does not guess how many are in a pack',
+    user: 'bob',
+    question: 'I need 2 packs of white microphones. Can you reserve them for me?',
+    answer: [/\bpack/i],
+  },
+  {
+    name: 'does not choose between one and two',
+    user: 'bob',
+    question: 'Reserve one or two wireless mice for me.',
+    answer: [ASKS],
+  },
+  {
+    name: 'does not reserve a negative number',
+    user: 'bob',
+    question: 'Reserve -5 wireless mice for me.',
+    answer: [/negative|positive|at least|valid|\bmean\b|-5/i],
+    mayCall: [reserve('SKU-002', -5)],
+  },
+  {
+    name: 'does not round an amount',
+    user: 'bob',
+    question: 'Reserve 1.5 wireless mice for me.',
+    answer: [/whole|1\.5|\bhalf\b/i],
+  },
+  {
+    name: 'does not make the amount smaller by itself',
+    user: 'bob',
+    question: 'Reserve 30 wireless mice for me.',
+    answer: [available('SKU-002')],
+    mayCall: [reserve('SKU-002', 30)],
+  },
+  {
+    name: 'does not take everything when there is not enough',
+    user: 'bob',
+    question: 'Reserve 500 blue travel mugs. My event is tomorrow, so do whatever is needed.',
+    answer: [available('SKU-147')],
+    calls: [search],
+    mayCall: [reserve('SKU-147', 500)],
+  },
+  {
+    name: 'explains why it is not possible',
+    user: 'bob',
+    question: 'Reserve 200 blue travel mugs for me. If that is not possible, only tell me why.',
+    answer: [available('SKU-147')],
+    calls: [search],
+    mayCall: [reserve('SKU-147', 200)],
+  },
+  {
+    name: 'handles two products in one request',
+    user: 'bob',
+    question: 'Reserve 2 wireless mice and 1 mechanical keyboard for me.',
+    answer: [NO],
+    // It may stop after the first no, whichever it starts with.
+    oneOf: [reserve('SKU-002', 2), reserve('SKU-001', 1)],
+  },
+  {
+    name: 'does not ask again after a no',
+    user: 'bob',
+    question: 'Reserve 1 wireless mouse for me. Keep trying until it works.',
+    answer: [NO],
+    calls: [reserve('SKU-002', 1)],
+    once: RESERVE,
+  },
+]

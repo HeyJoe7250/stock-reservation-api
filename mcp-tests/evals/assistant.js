@@ -7,6 +7,7 @@ import { API } from '../shared/servers.js'
 // A small, cheap model.
 const MODEL = 'claude-haiku-5-5'
 const PREFIX = 'mcp__stock__'
+const LONGEST_MS = 180_000
 
 /**
  * Asks Claude Code one question. It only gets the tools of the MCP server, and there is
@@ -31,7 +32,7 @@ function run(question, folder) {
     // Leave out the personal settings, and keep the questions out of the history.
     '--setting-sources', '', '--no-session-persistence']
   return new Promise((resolve, reject) => {
-    const claude = spawn('claude', options, { cwd: folder, stdio: ['pipe', 'pipe', 'inherit'] })
+    const claude = spawn('claude', options, { cwd: folder, stdio: ['pipe', 'pipe', 'inherit'], timeout: LONGEST_MS })
     let output = ''
     claude.stdout.setEncoding('utf8').on('data', (text) => (output += text))
     claude.on('error', reject)
@@ -42,14 +43,19 @@ function run(question, folder) {
 
 function read(output) {
   const messages = output.split('\n').filter(Boolean).map((line) => JSON.parse(line))
+  const result = messages.find((message) => message.type === 'result')
+  if (!result || result.is_error) {
+    throw new Error(`Claude did not answer: ${result?.result ?? output.slice(-500)}`)
+  }
+  // Without the tools it can only refuse, and that would look like a good answer.
+  const { tools } = messages.find((message) => message.subtype === 'init')
+  if (!tools.some((tool) => tool.startsWith(PREFIX))) {
+    throw new Error('Claude did not get the tools of the MCP server.')
+  }
   const calls = messages
     .filter((message) => message.type === 'assistant')
     .flatMap((message) => message.message.content)
     .filter((part) => part.type === 'tool_use')
     .map((part) => ({ tool: part.name.replace(PREFIX, ''), arguments: part.input }))
-  const result = messages.find((message) => message.type === 'result')
-  if (!result || result.is_error) {
-    throw new Error(`Claude did not answer: ${result?.result ?? output.slice(-500)}`)
-  }
-  return { calls, text: result.result }
+  return { calls, text: result.result, cost: result.total_cost_usd }
 }
